@@ -3,12 +3,14 @@ Uso: uv run --no-project --with numpy,scipy,pyloudnorm python scripts/musica.py"
 import json, subprocess
 from pathlib import Path
 import numpy as np
-from scipy.signal import butter, sosfilt, fftconvolve
+from scipy.signal import butter, sosfilt, fftconvolve, resample_poly
+from scipy.ndimage import maximum_filter1d, uniform_filter1d
 from scipy.io import wavfile
 import pyloudnorm as ln
 R = Path(__file__).resolve().parent.parent; SR = 48000
-T = json.loads((R/'src/tiempos.json').read_text()); E = T['escenas']; N = int(T['total']*SR); rng = np.random.default_rng(7)
-D = json.loads((R/'public/datos/datos.json').read_text())
+T = json.loads((R/'src/tiempos.json').read_text(encoding='utf-8')); E = T['escenas']; GO = T['golpes']; N = int(T['total']*SR); rng = np.random.default_rng(7)
+D = json.loads((R/'public/datos/datos.json').read_text(encoding='utf-8'))
+V = json.loads((R/'src/voz.json').read_text(encoding='utf-8')); pal = lambda k, i: T['voz'][k]+V[k][i]['de']  # instante en que suena una palabra
 mus = np.zeros((N, 2)); fx = np.zeros((N, 2)); voz = np.zeros((N, 2))
 def f(x, a, b=None, t='low', o=2):
     return sosfilt(butter(o, (a, b) if b else a, 'band' if b else t, fs=SR, output='sos'), x, axis=0)
@@ -47,55 +49,62 @@ def crac(t, g=1.0):
     for k in range(5): pon(fx, chapa(700+rng.random()*1500, .12), t+.35+k*.11+rng.random()*.05, g*.16*(1-k*.15), rng.uniform(-.7, .7))
 def golpe(t, g=.6, fr=300): pon(fx, chapa(fr, .35), t, g*.5); pon(fx, bombo(.25), t, g*.7)
 def tecla(t): e = eje(.02); pon(fx, f(rng.normal(0, 1, len(e)), 2500, 6000)*np.exp(-e*300), t, .55, rng.uniform(-.3, .3))
+# Todos los instantes salen de tiempos.json y voz.json: aquí no hay ninguno escrito a mano.
 # 1. Rotura: solo tensión que sube, y silencio seco tras cada chasquido.
-for a, c in ((0, 2), (3, 4), (5, 6)):
+for a, c in zip((E['rompe1'], E['rompe2'], E['rompe3']), GO['crac']):
     d = c-a; e = eje(d); u = e/d; tension = np.sin(2*np.pi*np.cumsum(55+90*u**2)/SR)*.4 + (2*((np.cumsum(55+90*u**2)/SR*1.01) % 1)-1)*.16*u; cruj = np.zeros(len(e))
     for k in range(int(60*d)): i = int(len(e)*min(.999, rng.random()**.45)); n = min(260, len(e)-i); cruj[i:i+n] += rng.normal(0, 1, n)*np.exp(-np.arange(n)/40)*rng.random()
     pon(fx, tension*(.25+.75*u) + f(cruj, 700, t='high')*.5*u, a, .5); crac(c, 1.0)
-    for k in range(int(d/.25)): pon(mus, plato(.02), a+k*.25, .35)
-# 2. «Todavía no existe»: al revés, y silencio.
-e = eje(1.5); u = e/1.5; pon(fx, f(rng.normal(0, 1, len(e)), 300, 4000)*(1-u)*.0 + np.sin(2*np.pi*np.cumsum(180-120*u)/SR)*(1-u)*.3, 6.5, .5); barrido(8.4, 1.6, .75)
-impacto(10, 1.15); tramo(10, 15, corte=(700, 1500), metal=1)
+    for k in range(int(d/.25)): pon(mus, plato(.02), c-(k+1)*.25, .35)
+# 2. «Menos mal que no existe»: al revés, silencio, y el nombre cae con el golpe.
+e = eje(1.4); u = e/1.4; pon(fx, np.sin(2*np.pi*np.cumsum(180-120*u)/SR)*(1-u)*.3, E['noexiste'], .5); barrido(E['titulo']-1.0, 1.0, .75)
+impacto(E['titulo'], 1.15); tramo(E['titulo'], E['encargo'], corte=(700, 1500), metal=1); golpe(pal('05', 3)-.04, .5, 260); golpe(pal('05', 6)-.04, .5, 330)
 # 3. Encargo: se para la música y se oyen las teclas.
-V = json.loads((R/'src/voz.json').read_text())
-tramo(15, 18, bombo_=0, cajas=0, platos=.5, bajo=.35, corte=(260, 260)); golpe(15, .8, 220)
+tramo(E['encargo'], E['modela'], bombo_=0, cajas=0, platos=.5, bajo=.35, corte=(260, 260)); golpe(E['encargo'], .8, 220)
 for w in V['06']:
-    for k in range(len(w['t'])): tecla(T['voz']['06']+w['de']-.1+(w['a']-w['de'])*k/len(w['t']))
-barrido(17.2, .8, .5); tramo(18, 22, corte=(500, 1100), metal=.6)
-for k, t in enumerate((18, 18.5, 19.5, 20.5)): golpe(t, .85, 260+k*70)
+    for k in range(len(w['t'])): tecla(T['voz']['06']+w['de']-.12+(w['a']-w['de'])*k/len(w['t']))
+barrido(E['modela']-.8, .8, .5); tramo(E['modela'], E['carga'], corte=(500, 1100), metal=.6)
+for k, t in enumerate(GO['fases']): golpe(t, .85, 260+k*70)
 # 4. Carga y rotura.
-golpe(22.4, 1.1, 160); tramo(22, 26.9, corte=(1100, 500), cajas=.7, metal=.4)
-e = eje(1.7); u = e/1.7; pon(fx, np.sin(2*np.pi*np.cumsum(60+130*u**2)/SR)*u*.5, 26.9, .8); crac(28.6, 1.1)
+sube = pal('09', 1)-.04; roto = GO['crac'][3]
+golpe(GO['peso'], 1.1, 160); golpe(GO['cerca']+.35, .5, 520); tramo(E['carga'], sube, corte=(1100, 500), cajas=.7, metal=.4)
+d = roto-sube; e = eje(d); u = e/d; pon(fx, np.sin(2*np.pi*np.cumsum(60+130*u**2)/SR)*u*.5, sube, .8); crac(roto, 1.1)
+tramo(roto+1.5, E['treinta'], bombo_=.7, cajas=0, platos=.6, bajo=.5, corte=(300, 650)); barrido(E['treinta']-.6, .6, .3)
 # 5. Treinta: una nota por laminado.
-tramo(30, 33.5, corte=(600, 2200), metal=.5); esc = [0, 3, 5, 7, 10, 12, 15, 17]
-for k in range(30):
-    q = eje(.09); fr = 329.6*2**(esc[(k*3) % 8]/12)*(1+k//15); pon(fx, np.sign(np.sin(2*np.pi*fr*q))*np.exp(-q*38)*.22, 30.1+k*.072, .62, -.7+1.4*(k % 6)/5)
-barrido(32.6, .9, .5); impacto(33.5, .9); tramo(33.5, 40.0, corte=(500, 900), metal=.3, cajas=.8, bajo=.8)
-p11 = [T['voz']['11']+V['11'][i]['de'] for i in (0, 1, 5, 9)]
-for k, t in enumerate(p11): golpe(t-.04, .75, 220+60*k)
-barrido(40.0, 1.0, .6); impacto(41, .7)
+tramo(E['treinta'], E['mejor'], corte=(600, 2200), metal=.5); esc = [0, 3, 5, 7, 10, 12, 15, 17]; LA = GO['laminados']
+def pitido(k, t, g=.62): q = eje(.09); fr = 329.6*2**(esc[(k*3) % 8]/12)*(1+k//15); pon(fx, np.sign(np.sin(2*np.pi*fr*q))*np.exp(-q*38)*.22, t, g, -.7+1.4*(k % 6)/5)
+for k in range(30): pitido(k, LA['de']+k*LA['paso'])
+golpe(LA['criba'], .9, 180); barrido(E['mejor']-.75, .75, .5); impacto(E['mejor'], .9); tramo(E['mejor'], E['imprime']-1, corte=(500, 900), metal=.3, cajas=.8, bajo=.8)
+for k, t in enumerate((pal('11', 0)-.05, pal('11', 1)-.05, pal('11', 5)-.05, GO['seguridad'])): golpe(t, .75, 220+60*k)
+barrido(E['imprime']-1, 1.0, .6); impacto(E['imprime'], .7)
 # 6. Motores: la velocidad de cada eje en el G-code, afinada a la escala, cuenta la impresión.
 b = np.fromfile(R/'public/datos/bueno.bin', np.uint8); n = D['bueno']['segmentos']; F4 = b[:24*n].view('<f4').reshape(6, n); x0, y0, x1, y1, z, tt = F4; dt = np.maximum(np.diff(tt, prepend=0), 1e-5); vx = np.abs(x1-x0)/dt; vy = np.abs(y1-y0)/dt
 t0 = tt[D['bueno']['fin_capa'][2]]; escala = np.array([nota(12*o+s) for o in range(2, 6) for s in (0, 3, 5, 7, 10)])
 def afina(v, k): fr = v*k; return np.where(v > 4, escala[np.argmin(np.abs(np.log(np.maximum(fr, 1)[:, None])-np.log(escala)[None]), 1)], 0)
-q = int(.0625*SR); pasos = int(6.3/.0625); fase = [0., 0.]; bus = np.zeros((pasos*q, 2))
+largo = GO['lista']-E['imprime']; lento = 1.8  # igual que imprime() en pelicula.js
+q = int(.0625*SR); pasos = int(round(largo/.0625)); fase = [0., 0.]; bus = np.zeros((pasos*q, 2))
 for i in range(pasos):
-    l = i*.0625; s = t0+l*16 if l < 2.4 else t0+38.4+(tt[-1]-t0-38)*(((l-2.4)/3.9)**3)**.72; j = min(np.searchsorted(tt, s), n-1)
+    l = i*.0625; s = t0+l*16 if l < lento else t0+lento*16+(tt[-1]-t0-lento*16)*(((l-lento)/(largo-lento))**3)**.72; j = min(np.searchsorted(tt, s, 'right'), n-1)
     for c, v in enumerate((vx, vy)):
         fr = afina(v[j:j+1], 4.2)[0]
         if fr == 0: continue
         ph = fase[c]+2*np.pi*fr*np.arange(q)/SR; fase[c] = ph[-1]; e = np.minimum(1, np.arange(q)/120)*np.minimum(1, (q-np.arange(q))/300)*np.exp(-np.arange(q)/SR*7); o = (np.sign(np.sin(ph))*.5+np.sin(ph))*e*.3; bus[i*q:(i+1)*q, c] += o; bus[i*q:(i+1)*q, 1-c] += o*.35
-pon(mus, f(bus, 5200), 41, .72); tramo(41, 47, bombo_=.75, bajo=.55, cajas=0, platos=.8, corte=(350, 800)); barrido(46.3, 1.0, .5); impacto(47.3, .9); tramo(47.5, 48, corte=(900, 900))
-# 7. Fallo: alarma.
-for k in range(6):
-    q = eje(.22); pon(fx, np.sign(np.sin(2*np.pi*(311 if k % 2 else 233)*q))*np.minimum(1, (.22-q)*60)*.3, 48.55+k*.25, .55*(1-k*.1))
-impacto(48.55, 1.1); e = eje(.5); pon(fx, (2*((np.cumsum(220*np.exp(-e*4)+30)/SR) % 1)-1)*np.exp(-e*4)*.5, 48.5, .6); tramo(50, 53, bombo_=.8, cajas=0, corte=(300, 700), bajo=.7)
+pon(mus, f(bus, 5200), E['imprime'], .72); tramo(E['imprime'], GO['lista'], bombo_=.75, bajo=.55, cajas=0, platos=.8, corte=(350, 800)); barrido(GO['lista']-1, 1.0, .5); impacto(GO['lista'], .9); tramo(GO['lista'], E['falla'], corte=(900, 900))
+# 7. Fallo: alarma justo en «cae».
+fa = GO['fallo']; tramo(E['falla'], fa, bombo_=0, cajas=0, platos=.6, bajo=.5, corte=(260, 420)); barrido(fa-.7, .7, .25)
+for k in range(5):
+    q = eje(.22); pon(fx, np.sign(np.sin(2*np.pi*(311 if k % 2 else 233)*q))*np.minimum(1, (.22-q)*60)*.3, fa+k*.25, .55*(1-k*.12))
+impacto(fa, 1.1); e = eje(.5); pon(fx, (2*((np.cumsum(220*np.exp(-e*4)+30)/SR) % 1)-1)*np.exp(-e*4)*.5, fa, .6); tramo(fa+1.5, E['mueve'], bombo_=.8, cajas=0, corte=(300, 700), bajo=.7)
 # 8. Mecanismo, impresoras, cuatro golpes y cierre.
-tramo(53, 57, corte=(700, 1200), metal=1); golpe(54.9, .7, 900); golpe(56.7, .8, 760); barrido(56.3, .7, .4); impacto(57, .8); tramo(57, 63, corte=(900, 1800), metal=.8); impacto(T['voz']['16']+V['16'][2]['de'], .7); impacto(T['voz']['16']+V['16'][6]['de'], .9)
-for i in range(4): t = T['voz']['17']+V['17'][i]['de']-.05; (crac(t+.1, .8) if i == 1 else None); impacto(t, .9); golpe(t, .7, 200+80*i)
-barrido(66.4, 1.1, .7); impacto(67.5, 1.2); tramo(67.5, 71.5, corte=(1200, 500), metal=.5, cajas=.8); crac(T['voz']['18']+V['18'][3]['de']-.05, .45); impacto(72, 1.0); e = eje(1.9); pon(mus, sierra(nota(0), 1.9, 300)*np.exp(-e[:len(e)]*1.5), 72, .5)
+tramo(E['mueve'], E['maquinas'], corte=(700, 1200), metal=1); golpe(E['mueve']+1.6, .7, 900); golpe(pal('15', 5)-.04, .5, 420); golpe(E['mueve']+3.3, .8, 760); barrido(E['maquinas']-.7, .7, .4); impacto(E['maquinas'], .8)
+tramo(E['maquinas'], E['cuatro'], corte=(900, 1800), metal=.8); impacto(pal('16', 2)-.04, .6); impacto(pal('16', 4)-.04, .8); barrido(E['cuatro']-.6, .6, .5)
+tramo(E['cuatro'], E['cierre'], bombo_=0, cajas=0, platos=1, bajo=.9, corte=(700, 1900), metal=.6)
+for i, t in enumerate(GO['cuatro']): impacto(t, 1.0); golpe(t, .9, 200+80*i); pon(mus, caja(), t, .7)
+crac(GO['cuatro'][1]+.12, .8)
+for k in range(8): pitido(k, GO['cuatro'][2]+.1+k*.072, .5)
+barrido(E['cierre']-.7, .7, .7); impacto(E['cierre'], 1.2); tramo(E['cierre'], GO['banda'], corte=(1200, 500), metal=.5, cajas=.8); crac(pal('18', 1)-.04, .3); impacto(GO['banda'], 1.0); e = eje(2.3); pon(mus, sierra(nota(0), 2.3, 300)*np.exp(-e*1.4), GO['banda'], .5)
 # Voces. La del agente pasa por un altavoz pequeño.
-G = {l['id']: l for l in json.loads((R/'src/guion.json').read_text())['lineas']}
+G = {l['id']: l for l in json.loads((R/'src/guion.json').read_text(encoding='utf-8'))['lineas']}
 for k, t in T['voz'].items():
     a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', str(R/f'public/voz/{k}.mp3'), '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout, np.float32).astype(float)
     a = f(a, 85, t='high'); r = np.sqrt(np.mean(a[np.abs(a) > .02]**2)) or 1; a = a/r*.13
@@ -111,9 +120,12 @@ def hueco(x):  # con voz, la música deja libre además la zona donde se entiend
     medio = f(x, 350, 4200); return x*(1-.62*duck) - medio*.30*duck
 mz = hueco(mus)*.60 + hueco(fx)*.56 + sala*.14*(1-.7*duck) + voz*2.5
 mz = np.tanh(mz*.95)/.95; mz[-int(.25*SR):] *= np.linspace(1, 0, int(.25*SR))[:, None]
-L = ln.Meter(SR).integrated_loudness(mz); mz *= 10**((-14-L)/20)
-# Limitador sencillo a -1,2 dB.
-tp = 10**(-1.2/20); pico = np.abs(mz).max(1); w = int(.004*SR); from_ = np.maximum.reduce([np.roll(pico, s) for s in range(-w, w+1, 8)]); ga = np.minimum(1, tp/np.maximum(from_, 1e-9)); ga = np.minimum(ga, np.convolve(ga, np.ones(w)/w, 'same')); mz = np.clip(mz*ga[:, None], -tp, tp)
+# Limitador a -2 dB sobre el pico real (muestreado ×4), para que el AAC no se pase de 0. La ganancia se busca hasta dar -14,0 LUFS ya limitado.
+tp = 10**(-2.0/20); w = int(.004*SR); med = ln.Meter(SR)
+def limita(x): pico = np.abs(resample_poly(x, 4, 1, axis=0)).max(1).reshape(-1, 4).max(1); return np.clip(x*uniform_filter1d(np.minimum(1, tp/np.maximum(maximum_filter1d(pico, 2*w+1), 1e-9)), w)[:, None], -tp, tp)
+gan = 10**((-14-med.integrated_loudness(mz))/20)
+for _ in range(6): sal = limita(mz*gan); L = med.integrated_loudness(sal); gan *= 10**((-14-L)/20)
+mz = limita(mz*gan)
 def banda(x): return f(x.mean(1), 300, 4000)
 fondo = banda(hueco(mus)*.60 + hueco(fx)*.56); vv = banda(voz*2.5)
 for k, t in T['voz'].items(): a, b_ = int((t+V[k][0]['de'])*SR), int((t+V[k][-1]['a'])*SR); print(k, f"{10*np.log10((vv[a:b_]**2).mean()/(fondo[a:b_]**2).mean()):.0f}", end=' dB · ')

@@ -1,20 +1,100 @@
-{"voces":{"N":{"nombre":"Marcos The Agent","id":"eEyWolF7iBpMA65GbtAm"},"A":{"nombre":"Fiona","id":"ElGl0o9qwShv7sa2jOeA"}},"modelo":"eleven_v4","lineas":[
-{"id":"01","v":"N","t":"[calm, deadpan] Voy a romper esta pieza."},
-{"id":"02","v":"N","t":"[deadpan] Otra vez."},
-{"id":"03","v":"N","t":"[deadpan] Y otra."},
-{"id":"04","v":"N","t":"[amused] Tranquilo... todavía no existe."},
-{"id":"05","v":"N","t":"[confident] Esto es Visor tres dé. Un taller de ingeniería... para tu agente."},
-{"id":"06","v":"N","t":"Hazme un soporte que aguante quince kilos."},
-{"id":"07","v":"A","t":"[matter-of-fact] Modelando."},
-{"id":"08","v":"A","t":"[matter-of-fact] Cargando quince kilos."},
-{"id":"09","v":"N","t":"[confident] No adivina. Calcula dónde sufre... y a qué fuerza se parte."},
-{"id":"10","v":"N","t":"[building energy] Luego la lamina de treinta formas distintas."},
-{"id":"11","v":"A","t":"[matter-of-fact] Tumbada. Cincuenta y nueve minutos. Setenta y cuatro céntimos. Aguanta cinco veces la carga."},
-{"id":"12","v":"N","t":"[intrigued] Y antes de gastar un solo gramo... la imprime en virtual. Capa a capa."},
-{"id":"13","v":"A","t":"[flat, warning] Así, no sale."},
-{"id":"14","v":"N","t":"[confident] Si va a fallar, te enteras antes."},
-{"id":"15","v":"N","t":"[confident] También mueve los mecanismos, y mide si rozan."},
-{"id":"16","v":"N","t":"[confident] Laminador oficial. Casi cuatrocientas impresoras. Y todo, en tu máquina."},
-{"id":"17","v":"N","t":"[punchy, rhythmic] Modela. Rompe. Lamina. Imprime."},
-{"id":"18","v":"N","t":"[low, confident] Visor tres dé. Rómpelo... antes de imprimirlo."}
-]}
+{
+ "voces": {
+  "N": {
+   "nombre": "David Martin - Confident and Balanced",
+   "id": "Nh2zY9kknu6z4pZy6FhD"
+  },
+  "A": {
+   "nombre": "Fiona - Warm & Engaging",
+   "id": "ElGl0o9qwShv7sa2jOeA"
+  }
+ },
+ "modelo": "eleven_v4",
+ "lineas": [
+  {
+   "id": "01",
+   "v": "N",
+   "t": "Esta pieza se va a romper."
+  },
+  {
+   "id": "02",
+   "v": "N",
+   "t": "Esta también."
+  },
+  {
+   "id": "03",
+   "v": "N",
+   "t": "Y esta."
+  },
+  {
+   "id": "04",
+   "v": "N",
+   "t": "Menos mal que no existe."
+  },
+  {
+   "id": "05",
+   "v": "N",
+   "t": "Se llama Gantry. Rompe tus piezas antes de que las imprimas."
+  },
+  {
+   "id": "06",
+   "v": "N",
+   "t": "Le pides un soporte para quince kilos."
+  },
+  {
+   "id": "07",
+   "v": "A",
+   "t": "Lo dibujo."
+  },
+  {
+   "id": "08",
+   "v": "A",
+   "t": "Parte a ciento treinta. Estimado."
+  },
+  {
+   "id": "09",
+   "v": "N",
+   "t": "Aguanta. Pues más peso."
+  },
+  {
+   "id": "10",
+   "v": "N",
+   "t": "¿Y cómo la imprimes? Prueba treinta maneras."
+  },
+  {
+   "id": "11",
+   "v": "A",
+   "t": "Tumbada. Cincuenta y nueve minutos. Setenta y cuatro céntimos."
+  },
+  {
+   "id": "12",
+   "v": "N",
+   "t": "Antes de encender la impresora, ya la ha impreso."
+  },
+  {
+   "id": "13",
+   "v": "A",
+   "t": "Sin soportes, se cae."
+  },
+  {
+   "id": "14",
+   "v": "N",
+   "t": "Mejor saberlo ahora."
+  },
+  {
+   "id": "15",
+   "v": "N",
+   "t": "¿Lleva piezas móviles? Mira si rozan."
+  },
+  {
+   "id": "16",
+   "v": "N",
+   "t": "Con tu impresora. Y en tu máquina."
+  },
+  {
+   "id": "18",
+   "v": "N",
+   "t": "Gantry. Rómpelo antes de imprimirlo."
+  }
+ ]
+}
