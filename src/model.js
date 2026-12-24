@@ -1,0 +1,3 @@
+import * as THREE from 'three';
+export function validateGeometry(g){const p=g.attributes.position;if(!p||p.count<3||p.count%3!==0)throw new Error('Malla vacía');for(const v of p.array)if(!Number.isFinite(v))throw new Error('Coordenadas inválidas');g.computeBoundingBox();const size=g.boundingBox.getSize(new THREE.Vector3());if(size.length()<.000001)throw new Error('Malla degenerada');}
+export function meshVolume(g){const p=g.attributes.position;let v=0;const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);v+=a.dot(b.cross(c))/6;}return Math.abs(v);}

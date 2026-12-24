@@ -1,0 +1,91 @@
+services:
+  # ElegooSlicer oficial y OpenSCAD. Sin puertos ni salida a internet: solo habla con el visor.
+  laminador:
+    build: ./laminador
+    image: visor-3d-laminador:local
+    container_name: visor-3d-laminador
+    init: true
+    restart: unless-stopped
+    networks: [taller]
+    volumes:
+      - type: bind
+        source: /srv/storage/3d
+        target: /modelos
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /srv/storage/3d/_piezas
+        target: /piezas
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /srv/storage/3d/_impresiones
+        target: /impresiones
+        bind:
+          create_host_path: false
+    environment:
+      TZ: Europe/Madrid
+    tmpfs:
+      - /tmp:size=2g
+    mem_limit: 4g
+    cpus: 4
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+  visor-3d:
+    build: .
+    image: visor-3d:local
+    container_name: visor-3d
+    init: true
+    restart: unless-stopped
+    depends_on: [laminador]
+    networks: [default, taller]
+    ports:
+      - "192.168.1.100:8094:8080"
+      - "100.101.31.91:8094:8080"
+      - "127.0.0.1:8094:8080"
+    volumes:
+      - type: bind
+        source: /srv/storage/3d
+        target: /modelos
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /srv/storage/3d/_simulaciones
+        target: /simulaciones
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /srv/storage/3d/_prototipos
+        target: /prototipos
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /srv/storage/3d/_piezas
+        target: /piezas
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /srv/storage/3d/_impresiones
+        target: /impresiones
+        bind:
+          create_host_path: false
+    environment:
+      TZ: Europe/Madrid
+      URL_PUBLICA: http://192.168.1.100:8094
+    tmpfs:
+      - /tmp:size=768m
+    mem_limit: 6g
+    cpus: 8
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+networks:
+  taller:
+    internal: true

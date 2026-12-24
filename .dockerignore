@@ -1,0 +1,8 @@
+node_modules
+dist
+validacion
+trailer
+laminador
+.claude
+cli
+**/__pycache__

@@ -1,0 +1,12 @@
+{
+  "PLA": {"nombre": "PLA", "modulo": 3000, "poisson": 0.35, "resistencia": 50, "entre_capas": 28, "deformacion_max": 2.0, "tenacidad": 1.5, "grupo": "Impresas en 3D"},
+  "PETG": {"nombre": "PETG", "modulo": 2000, "poisson": 0.38, "resistencia": 45, "entre_capas": 26, "deformacion_max": 4.0, "tenacidad": 2.5, "grupo": "Impresas en 3D"},
+  "ABS": {"nombre": "ABS", "modulo": 2100, "poisson": 0.36, "resistencia": 38, "entre_capas": 20, "deformacion_max": 3.0, "tenacidad": 2.2, "grupo": "Impresas en 3D"},
+  "ASA": {"nombre": "ASA", "modulo": 2000, "poisson": 0.36, "resistencia": 40, "entre_capas": 22, "deformacion_max": 3.0, "tenacidad": 2.2, "grupo": "Impresas en 3D"},
+  "PA": {"nombre": "Nailon", "modulo": 1500, "poisson": 0.39, "resistencia": 48, "entre_capas": 30, "deformacion_max": 5.0, "tenacidad": 4.0, "grupo": "Impresas en 3D"},
+  "PC": {"nombre": "Policarbonato", "modulo": 2200, "poisson": 0.37, "resistencia": 60, "entre_capas": 32, "deformacion_max": 5.0, "tenacidad": 3.5, "grupo": "Impresas en 3D"},
+  "RESINA": {"nombre": "Resina estándar", "modulo": 2600, "poisson": 0.35, "resistencia": 50, "entre_capas": 50, "deformacion_max": 4.0, "tenacidad": 0.35, "grupo": "Otros", "capas": false},
+  "PMMA": {"nombre": "Metacrilato", "modulo": 3000, "poisson": 0.37, "resistencia": 65, "entre_capas": 65, "deformacion_max": 4.0, "tenacidad": 0.45, "grupo": "Otros", "capas": false},
+  "ALUMINIO": {"nombre": "Aluminio 6061-T6", "modulo": 69000, "poisson": 0.33, "resistencia": 276, "entre_capas": 276, "deformacion_max": 0.4, "tenacidad": 12, "grupo": "Otros", "capas": false, "fragil": false},
+  "ACERO": {"nombre": "Acero S235", "modulo": 210000, "poisson": 0.3, "resistencia": 235, "entre_capas": 235, "deformacion_max": 0.11, "tenacidad": 47, "grupo": "Otros", "capas": false, "fragil": false}
+}

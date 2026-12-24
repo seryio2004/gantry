@@ -1,0 +1,20 @@
+{"voces":{"N":{"nombre":"Marcos The Agent","id":"eEyWolF7iBpMA65GbtAm"},"A":{"nombre":"Fiona","id":"ElGl0o9qwShv7sa2jOeA"}},"modelo":"eleven_v4","lineas":[
+{"id":"01","v":"N","t":"[calm, deadpan] Voy a romper esta pieza."},
+{"id":"02","v":"N","t":"[deadpan] Otra vez."},
+{"id":"03","v":"N","t":"[deadpan] Y otra."},
+{"id":"04","v":"N","t":"[amused] Tranquilo... todavía no existe."},
+{"id":"05","v":"N","t":"[confident] Esto es Visor tres dé. Un taller de ingeniería... para tu agente."},
+{"id":"06","v":"N","t":"Hazme un soporte que aguante quince kilos."},
+{"id":"07","v":"A","t":"[matter-of-fact] Modelando."},
+{"id":"08","v":"A","t":"[matter-of-fact] Cargando quince kilos."},
+{"id":"09","v":"N","t":"[confident] No adivina. Calcula dónde sufre... y a qué fuerza se parte."},
+{"id":"10","v":"N","t":"[building energy] Luego la lamina de treinta formas distintas."},
+{"id":"11","v":"A","t":"[matter-of-fact] Tumbada. Cincuenta y nueve minutos. Setenta y cuatro céntimos. Aguanta cinco veces la carga."},
+{"id":"12","v":"N","t":"[intrigued] Y antes de gastar un solo gramo... la imprime en virtual. Capa a capa."},
+{"id":"13","v":"A","t":"[flat, warning] Así, no sale."},
+{"id":"14","v":"N","t":"[confident] Si va a fallar, te enteras antes."},
+{"id":"15","v":"N","t":"[confident] También mueve los mecanismos, y mide si rozan."},
+{"id":"16","v":"N","t":"[confident] Laminador oficial. Casi cuatrocientas impresoras. Y todo, en tu máquina."},
+{"id":"17","v":"N","t":"[punchy, rhythmic] Modela. Rompe. Lamina. Imprime."},
+{"id":"18","v":"N","t":"[low, confident] Visor tres dé. Rómpelo... antes de imprimirlo."}
+]}

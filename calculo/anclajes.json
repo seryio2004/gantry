@@ -1,0 +1,20 @@
+{
+  "botones": {
+    "gibson": { "nombre": "Gibson (pequeño)", "cabeza": 12.5, "cuello": 6.5, "hueco": 6.5, "medido": "Cabeza 12,5 mm y altura 8,8 mm según Gotoh EP-B1 y StewMac. Cuello y hueco, estimados." },
+    "fender": { "nombre": "Fender (estándar)", "cabeza": 14, "cuello": 7, "hueco": 7, "medido": "Cabeza 14 mm según un comercio (Gotoh EP-B2); otro indica 12,5. Cuello y hueco, estimados." },
+    "grande": { "nombre": "Grande de bajo", "cabeza": 16.8, "cuello": 8, "hueco": 7.5, "medido": "Cabeza 16,8–17 mm según comercios (Gotoh EP-B3). Cuello y hueco, estimados." }
+  },
+  "correas": {
+    "fina": { "nombre": "Fina · 2,5 mm", "grosor": 2.5 },
+    "cuero": { "nombre": "Cuero · 3 mm", "grosor": 3 },
+    "gruesa": { "nombre": "Cuero grueso · 4 mm", "grosor": 4 }
+  },
+  "situaciones": {
+    "colgado": { "nombre": "Colgado, quieto", "factor": 1, "angulo": 30 },
+    "salto": { "nombre": "Salto o tirón tocando", "factor": 3, "angulo": 45 },
+    "arrancar": { "nombre": "Tirón hacia fuera", "factor": 3, "angulo": 90 }
+  },
+  "ancho_correa": 50,
+  "cuero_compresion": 20,
+  "grosor_cabeza": 2.3
+}

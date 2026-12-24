@@ -1,0 +1,6 @@
+node_modules
+dist
+trailer/salida
+trailer/public/datos
+trailer/public/*.wav
+__pycache__

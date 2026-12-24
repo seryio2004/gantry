@@ -1,0 +1,83 @@
+[
+ {
+  "id": "asiento",
+  "nombre": "Grosor del asiento",
+  "min": 1.2,
+  "max": 2.4,
+  "defecto": 1.6,
+  "paso": 0.1,
+  "ayuda": "Lo que entra entre la correa y la cabeza. Más grueso aguanta más, pero necesita más hueco."
+ },
+ {
+  "id": "nervio_alto",
+  "nombre": "Altura del nervio",
+  "min": 3.0,
+  "max": 6.5,
+  "defecto": 5.0,
+  "paso": 0.1,
+  "ayuda": "El refuerzo en U que rodea la cabeza."
+ },
+ {
+  "id": "nervio_ancho",
+  "nombre": "Anchura del nervio",
+  "min": 3.0,
+  "max": 7.0,
+  "defecto": 6.0,
+  "paso": 0.25,
+  "ayuda": "Hacia fuera, hasta donde lo permite la marca."
+ },
+ {
+  "id": "ranura",
+  "nombre": "Anchura de la ranura",
+  "min": 8.0,
+  "max": 10.0,
+  "defecto": 9.1,
+  "paso": 0.1,
+  "ayuda": "Por donde pasa el cuello del botón."
+ },
+ {
+  "id": "pestillo_grosor",
+  "nombre": "Grosor del pestillo",
+  "min": 3.0,
+  "max": 6.0,
+  "defecto": 3.6,
+  "paso": 0.2,
+  "ayuda": "Hacia arriba. También sube el túnel que lo recibe."
+ },
+ {
+  "id": "pestillo_extra",
+  "nombre": "Barra más ancha",
+  "min": 0.0,
+  "max": 2.0,
+  "defecto": 0.0,
+  "paso": 0.25,
+  "ayuda": "Material añadido en el lado de la barra que recibe el botón."
+ },
+ {
+  "id": "hueco_lengueta",
+  "nombre": "Hueco de la lengüeta",
+  "min": 1.2,
+  "max": 2.2,
+  "defecto": 1.96,
+  "paso": 0.04,
+  "ayuda": "Espacio para que la pestaña ceda al pulsar. Más estrecho, se dobla menos cuando tira la correa."
+ },
+ {
+  "id": "ajuste_tunel",
+  "nombre": "Ajuste en el túnel",
+  "min": 0.0,
+  "max": 0.35,
+  "defecto": 0.15,
+  "paso": 0.05,
+  "ayuda": "Ensancha la punta del pestillo por cada lado: menos juego al cerrar."
+ },
+ {
+  "id": "diente",
+  "nombre": "Avance del diente",
+  "min": 0.0,
+  "max": 1.7,
+  "defecto": 1.7,
+  "paso": 0.1,
+  "ayuda": "Cuánto antes engancha el diente al cerrar."
+ }
+]

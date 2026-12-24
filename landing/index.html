@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GANTRY — Taller 3D local para agentes</title>
+  <meta name="description" content="Modela en OpenSCAD, calcula tensiones y rotura con CalculiX, compara 30 laminados con ElegooSlicer y prueba el G-code antes de imprimir." />
+  <meta property="og:title" content="GANTRY — Rómpelo antes de imprimirlo" />
+  <meta property="og:description" content="Taller 3D local para agentes vía MCP: OpenSCAD, CalculiX, ElegooSlicer (383 impresoras) y verificación virtual de G-code." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230c0b0a'/%3E%3Crect x='6' y='6' width='52' height='52' fill='none' stroke='%23ff4a12' stroke-width='4'/%3E%3Cpath d='M18 46V18h28v8H27v12h11v-5h-7v-6h15v19z' fill='%23ece7db'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <!-- CABECERA DE HOJA TÉCNICA -->
+  <header class="topbar" role="banner">
+    <div class="topbar__left">
+      <a href="#hoja-01" class="brand" aria-label="GANTRY inicio">GANTRY</a>
+      <span class="topbar__spec" id="sheet-label">HOJA 01/06 · ENSAYO INTERACTIVO</span>
+    </div>
+
+    <nav class="topbar__nav" aria-label="Secciones">
+      <a href="#flujo">PROCESO</a>
+      <a href="#optimizador">30 LAMINADOS</a>
+      <a href="#impresoras">383 IMPRESORAS</a>
+      <a href="#agentes">MCP</a>
+      <a href="#validacion">45/45</a>
+    </nav>
+
+    <a class="topbar__gh" data-github href="https://github.com/seryio2004/gantry" target="_blank" rel="noopener noreferrer">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.09 3.29 9.4 7.86 10.92.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+      <span>GITHUB</span>
+    </a>
+  </header>
+
+  <main>
+    <!-- HOJA 01: PORTADA + VISOR 3D REAL -->
+    <section id="hoja-01" class="sheet sheet--hero" data-sheet="HOJA 01/06 · ENSAYO INTERACTIVO">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="title-block">
+            <div class="title-block__meta">
+              <span>TALLER 3D LOCAL PARA AGENTES</span>
+              <span>MCP · CLI · HTTP</span>
+            </div>
+            <h1 class="hero-title">GANTRY</h1>
+            <p class="hero-tagline">RÓMPELO ANTES DE IMPRIMIRLO.</p>
+          </div>
+
+          <p class="hero-lead">
+            Despliegue local en tu propia máquina. El agente modela la pieza en <strong>OpenSCAD</strong>,
+            calcula tensiones y rotura con <strong>CalculiX</strong>, compara <strong>30 laminados reales</strong>
+            y audita el <strong>G-code capa a capa</strong> antes de gastar un gramo de filamento.
+          </p>
+
+          <div class="cta-row">
+            <a class="btn btn--ink" data-github href="https://github.com/seryio2004/gantry" target="_blank" rel="noopener noreferrer">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.09 3.29 9.4 7.86 10.92.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+              VER REPOSITORIO EN GITHUB
+            </a>
+            <a class="btn btn--paper" href="#agentes">DESPLIEGUE LOCAL</a>
+          </div>
+
+          <table class="spec-ledger" aria-label="Especificaciones técnicas">
+            <tbody>
+              <tr>
+                <th>VALIDACIÓN DE MOTORES</th>
+                <td id="kpi-validacion">45 / 45 pruebas (CalculiX 2.20 · Akantu 5.0.7)</td>
+              </tr>
+              <tr>
+                <th>PERFILES DE FÁBRICA</th>
+                <td><span id="kpi-impresoras">383</span> impresoras en ElegooSlicer 1.5.3.5</td>
+              </tr>
+              <tr>
+                <th>AISLAMIENTO</th>
+                <td>Contenedor de laminado sin puertos ni internet</td>
+              </tr>
+              <tr>
+                <th>EJEMPLO EN VISOR</th>
+                <td>Soporte 90×80×24 mm · 8,57 MPa @ 15 kg · 0,0 g gastados</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- VISOR 3D BAYER INTERACTIVO -->
+        <div class="hero-stage" aria-label="Visor 3D interactivo del soporte">
+          <div class="stage-bar">
+            <span>PROBETAS · SOPORTE 90×80×24 MM</span>
+            <span class="stage-bar__hint">ARRASTRAR PARA ORBITAR</span>
+          </div>
+
+          <div class="stage-canvas-wrap" id="stage-wrap">
+            <canvas id="visor-canvas"></canvas>
+            <div class="stage-crosshair stage-crosshair--tr" aria-hidden="true"></div>
+            <div class="stage-crosshair stage-crosshair--bl" aria-hidden="true"></div>
+
+            <div class="stage-hud-tl">
+              <div class="hud-badge" id="hud-mode">TENSIÓN FEA · CALCULIX</div>
+              <div class="hud-readout">
+                <span class="hud-big" id="hud-mpa">8,6</span>
+                <span class="hud-unit">MPa</span>
+              </div>
+              <div class="hud-sub" id="hud-safety">FACTOR ×5,1 · PLA 50 MPa</div>
+            </div>
+
+            <div class="stage-legend" id="stage-legend" aria-hidden="true">
+              <span>50 MPa</span>
+              <div class="legend-bands">
+                <i style="background:#66051f"></i>
+                <i style="background:#d4141a"></i>
+                <i style="background:#ff4a12"></i>
+                <i style="background:#ff7d1a"></i>
+                <i style="background:#ffb833"></i>
+                <i style="background:#fadb94"></i>
+                <i style="background:#ece7db"></i>
+              </div>
+              <span>0</span>
+            </div>
+
+            <div class="stage-alert" id="stage-alert" hidden>
+              <strong>CRAC · ROTURA ESTIMADA (~130 KG)</strong>
+              <span>ZONA CRÍTICA: NERVIO INTERIOR · PIEZA MACIZA</span>
+            </div>
+          </div>
+
+          <div class="stage-controls">
+            <div class="mode-tabs" role="tablist" aria-label="Modo de visualización">
+              <button class="mode-btn is-active" data-mode="fea" role="tab" aria-selected="true">01 TENSIÓN</button>
+              <button class="mode-btn" data-mode="solido" role="tab" aria-selected="false">02 SÓLIDO</button>
+              <button class="mode-btn" data-mode="plano" role="tab" aria-selected="false">03 PLANO</button>
+              <button class="mode-btn" data-mode="fases" role="tab" aria-selected="false">04 FASES CAD</button>
+            </div>
+
+            <div class="load-control" id="load-control">
+              <div class="load-label">
+                <label for="load-slider">CARGA EN VOLADIZO</label>
+                <strong id="load-kg">15 kg (147 N)</strong>
+              </div>
+              <input id="load-slider" type="range" min="0" max="150" step="1" value="15" />
+              <div class="load-ticks">
+                <button type="button" class="tick-btn" data-kg="0">0 kg</button>
+                <button type="button" class="tick-btn" data-kg="15">15 kg · diseño</button>
+                <button type="button" class="tick-btn" data-kg="75">75 kg</button>
+                <button type="button" class="tick-btn" data-kg="130">130 kg · rotura est.</button>
+                <button type="button" class="tick-btn" data-kg="150">150 kg</button>
+              </div>
+            </div>
+
+            <div class="phase-control" id="phase-control" hidden>
+              <div class="load-label">
+                <span>SECUENCIA OPENSCAD</span>
+                <strong id="phase-name">FASE 4/4 · TALADROS Y SÓLIDO CERRADO</strong>
+              </div>
+              <div class="phase-steps">
+                <button class="phase-btn" data-phase="0">F1 PLACA</button>
+                <button class="phase-btn" data-phase="1">F2 BRAZO</button>
+                <button class="phase-btn" data-phase="2">F3 NERVIO</button>
+                <button class="phase-btn is-active" data-phase="3">F4 FINAL</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOJA 02: PROCESO DE INGENIERÍA -->
+    <section id="flujo" class="sheet" data-sheet="HOJA 02/06 · PROCESO DE CÁLCULO">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">HOJA 02 · PROCESO</div>
+          <h2 class="section-title">DEL ENCARGO AL G-CODE VERIFICADO.</h2>
+        </div>
+        <p class="section-desc">
+          El usuario describe la pieza y la carga: <em>«soporte para 15 kg»</em>.
+          El agente ejecuta las cuatro fases en local y devuelve resultados medibles, no aproximaciones de texto.
+        </p>
+      </div>
+
+      <div class="ledger-rows">
+        <article class="ledger-row">
+          <div class="ledger-row__id">
+            <span class="ledger-num">01</span>
+            <div>
+              <h3>MODELA</h3>
+              <code>modelar_pieza</code>
+            </div>
+          </div>
+          <p class="ledger-row__body">
+            Genera geometría paramétrica en <strong>OpenSCAD</strong>, compila el STL y comprueba que forma un sólido cerrado.
+            Conserva el código <code>.scad</code> al lado para modificar medidas sin rehacer el diseño.
+          </p>
+          <div class="ledger-row__out">
+            <span>SALIDA · SOPORTE</span>
+            <strong>28,6 cm³ · 90×80×24 mm</strong>
+          </div>
+        </article>
+
+        <article class="ledger-row ledger-row--accent">
+          <div class="ledger-row__id">
+            <span class="ledger-num">02</span>
+            <div>
+              <h3>ROMPE</h3>
+              <code>simular_esfuerzo</code>
+            </div>
+          </div>
+          <p class="ledger-row__body">
+            Malla tetraédrica cuadrática con <strong>fTetWild</strong> y tensiones en <strong>CalculiX 2.20</strong>,
+            contrastadas en cada ejecución con el motor propio de rotura por campo de fase y adhesión entre capas.
+          </p>
+          <div class="ledger-row__out">
+            <span>SALIDA · PLA</span>
+            <strong>8,57 MPa @ 15 kg · parte a ~130 kg (est.)</strong>
+          </div>
+        </article>
+
+        <article class="ledger-row">
+          <div class="ledger-row__id">
+            <span class="ledger-num">03</span>
+            <div>
+              <h3>LAMINA</h3>
+              <code>optimizar_impresion</code>
+            </div>
+          </div>
+          <p class="ledger-row__body">
+            Lamina posturas, materiales y recetas con <strong>ElegooSlicer 1.5.3.5</strong> dentro de un contenedor aislado
+            y ordena las alternativas por seguridad, tiempo, peso, coste o acabado.
+          </p>
+          <div class="ledger-row__out">
+            <span>SALIDA · 30 LAMINADOS</span>
+            <strong>Tumbada · 59 min · 36,8 g · 0,74 €</strong>
+          </div>
+        </article>
+
+        <article class="ledger-row">
+          <div class="ledger-row__id">
+            <span class="ledger-num">04</span>
+            <div>
+              <h3>PRUEBA</h3>
+              <code>probar_gcode</code>
+            </div>
+          </div>
+          <p class="ledger-row__body">
+            Recorre cada segmento del G-code para detectar extrusión en el aire, voladizos sin apoyo, caudal o temperaturas fuera de rango.
+            En mecanismos con piezas móviles, <code>simular_tolerancias</code> mide holguras y anima el recorrido.
+          </p>
+          <div class="ledger-row__out">
+            <span>SALIDA · AUDITORÍA</span>
+            <strong>Lista · 90.683 segmentos · 0,19 mm holgura</strong>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- HOJA 03: EXPLORADOR DE LOS 30 LAMINADOS REALES -->
+    <section id="optimizador" class="sheet sheet--dark" data-sheet="HOJA 03/06 · 30 LAMINADOS REALES">
+      <div class="section-head section-head--dark">
+        <div>
+          <div class="section-kicker section-kicker--orange">HOJA 03 · OPTIMIZADOR</div>
+          <h2 class="section-title">TREINTA LAMINADOS DE LA MISMA PIEZA.</h2>
+        </div>
+        <p class="section-desc">
+          Datos reales obtenidos con ElegooSlicer 1.5.3.5 en una Elegoo Neptune 4 Pro.
+          Pulsa cualquier criterio o celda para inspeccionar orientación, tiempo, coste y seguridad estimada.
+        </p>
+      </div>
+
+      <div class="opt-toolbar" role="tablist" aria-label="Criterio de ordenación">
+        <button class="opt-btn is-active" data-sort="equilibrado" role="tab">EQUILIBRADO</button>
+        <button class="opt-btn" data-sort="resistente" role="tab">MÁS RESISTENTE</button>
+        <button class="opt-btn" data-sort="rapido" role="tab">MÁS RÁPIDO</button>
+        <button class="opt-btn" data-sort="barato" role="tab">MÁS BARATO</button>
+        <button class="opt-btn" data-sort="acabado" role="tab">MEJOR ACABADO</button>
+      </div>
+
+      <div class="opt-layout">
+        <aside class="opt-sidebar">
+          <div class="winner-box">
+            <div class="winner-box__tag">SELECCIÓN ACTIVA</div>
+            <div class="winner-box__title" id="win-orient">TUMBADA (Y)</div>
+            <div class="winner-box__recipe" id="win-recipe">PLA · RESISTENTE · CAPA 0,20 · 6 PAREDES</div>
+            <dl class="winner-stats">
+              <div><dt>TIEMPO</dt><dd id="win-time">59 min</dd></div>
+              <div><dt>COSTE</dt><dd id="win-cost">0,74 €</dd></div>
+              <div><dt>FILAMENTO</dt><dd id="win-grams">36,8 g</dd></div>
+              <div><dt>SEGURIDAD (EST.)</dt><dd id="win-safety">×5,12</dd></div>
+            </dl>
+            <p class="winner-box__note">
+              Orientar las capas a favor del esfuerzo reduce el tiempo de impresión a 59 minutos frente a hora y media de pie manteniendo el margen de carga.
+            </p>
+          </div>
+
+          <div class="hazard-box">
+            <div class="hazard-tape" aria-hidden="true"></div>
+            <div class="hazard-body">
+              <div class="hazard-head">
+                <span class="badge-red">FALLARÍA · CAPA 49</span>
+                <span class="hazard-meta">MISMA PIEZA SIN SOPORTES</span>
+              </div>
+              <p>
+                Sin soportes, la auditoría de G-code se detiene en la <strong>capa 49</strong>:
+                hay extrusión a <strong>38,5 mm</strong> del apoyo más cercano (1.235 mm en el aire).
+              </p>
+              <div class="hazard-rule">CON VEREDICTO «FALLARÍA» EL AGENTE NO ENTREGA EL G-CODE.</div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="opt-grid" id="opt-grid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- HOJA 04: BUSCADOR REAL DE LAS 383 IMPRESORAS -->
+    <section id="impresoras" class="sheet sheet--compact" data-sheet="HOJA 04/06 · 383 PERFILES OFICIALES">
+      <div class="printer-head">
+        <div>
+          <div class="section-kicker">HOJA 04 · COMPATIBILIDAD</div>
+          <h2 class="section-title section-title--sm">PERFILES DE FÁBRICA PARA <span id="printers-count">383</span> IMPRESORAS.</h2>
+        </div>
+        <div class="printer-search">
+          <label for="printer-query" class="sr-only">Buscar modelo de impresora</label>
+          <input id="printer-query" type="search" placeholder="Buscar: Bambu, Prusa, Neptune, Ender, Voron..." autocomplete="off" />
+          <span class="printer-matches" id="printer-matches">383 perfiles</span>
+        </div>
+      </div>
+      <div class="printer-list" id="printer-list" aria-live="polite"></div>
+    </section>
+
+    <!-- HOJA 05: DESPLIEGUE LOCAL Y MCP -->
+    <section id="agentes" class="sheet" data-sheet="HOJA 05/06 · DESPLIEGUE LOCAL Y MCP">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">HOJA 05 · INTEGRACIÓN</div>
+          <h2 class="section-title">DESPLIEGUE LOCAL Y SERVIDOR MCP.</h2>
+        </div>
+        <p class="section-desc">
+          Un <code>docker compose up -d</code> levanta el visor web, el motor de cálculo, el contenedor aislado de laminado
+          y el endpoint <code>/mcp</code> sin cuentas ni dependencias en la nube.
+        </p>
+      </div>
+
+      <div class="dev-grid">
+        <div class="code-panel">
+          <div class="code-tabs" role="tablist">
+            <button class="code-tab is-active" data-tab="docker" role="tab">DOCKER COMPOSE</button>
+            <button class="code-tab" data-tab="mcp" role="tab">MCP</button>
+            <button class="code-tab" data-tab="skill" role="tab">SKILL</button>
+            <button class="code-tab" data-tab="cli" role="tab">HTTP / CLI</button>
+          </div>
+          <div class="code-stage">
+            <button class="copy-btn" id="copy-code" type="button">COPIAR</button>
+            <pre><code id="code-content"></code></pre>
+          </div>
+        </div>
+
+        <div class="tools-panel">
+          <div class="tools-panel__head">
+            <span>21 HERRAMIENTAS MCP</span>
+            <span>POST /mcp</span>
+          </div>
+          <div class="tool-groups">
+            <div class="tool-group">
+              <h3>MODELADO E IMPRESIÓN (7)</h3>
+              <p><code>modelar_pieza</code> · <code>optimizar_impresion</code> · <code>laminar</code> · <code>probar_gcode</code> · <code>listar_impresoras</code> · <code>ver_impresion</code> · <code>listar_impresiones</code></p>
+            </div>
+            <div class="tool-group">
+              <h3>ENSAYOS Y ROTURA (7)</h3>
+              <p><code>simular_esfuerzo</code> · <code>simular_tolerancias</code> · <code>simular_anclaje</code> · <code>ver_simulacion</code> · <code>listar_simulaciones</code> · <code>comparar_piezas</code> · <code>ver_validacion</code></p>
+            </div>
+            <div class="tool-group">
+              <h3>CATÁLOGO, ESTUDIOS Y PROTOTIPOS (7)</h3>
+              <p><code>listar_piezas</code> · <code>subir_pieza</code> · <code>ver_caras</code> · <code>crear_estudio</code> · <code>ver_estudio</code> · <code>ejecutar_ensayo</code> · <code>crear_prototipo</code> / <code>comparar_prototipos</code></p>
+            </div>
+          </div>
+          <div class="tools-panel__foot">
+            Guía del agente servida en <code>/agentes.md</code> y skill de ajuste y resolución de defectos en <code>/imprimir-mejor.md</code>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOJA 06: VALIDACIÓN CIENTÍFICA Y LÍMITES -->
+    <section id="validacion" class="sheet sheet--paper-alt" data-sheet="HOJA 06/06 · VALIDACIÓN Y LÍMITES">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">HOJA 06 · VALIDACIÓN</div>
+          <h2 class="section-title">45 DE 45 PRUEBAS SUPERADAS.</h2>
+        </div>
+        <p class="section-desc">
+          Contraste automático frente a soluciones analíticas (Timoshenko, Saint-Venant, Peterson, Roark, Tada),
+          <strong>CalculiX 2.20</strong> y <strong>Akantu 5.0.7 (EPFL)</strong>.
+          Si el motor cambia sin superar la batería completa, <code>docker compose build</code> bloquea la compilación.
+        </p>
+      </div>
+
+      <div class="val-layout">
+        <div class="val-table-wrap">
+          <div class="val-header">
+            <span>BATERÍA DE VALIDACIÓN · <strong id="val-date">24/12/2026</strong></span>
+            <span class="val-badge" id="val-badge">45 / 45 OK</span>
+          </div>
+          <div class="val-rows" id="val-rows"></div>
+        </div>
+
+        <aside class="limits-box">
+          <div class="limits-box__title">LÍMITES DEL CÁLCULO</div>
+          <ul class="limits-list">
+            <li>
+              <strong>Tensiones elásticas:</strong> CalculiX 2.20 con tetraedros cuadráticos (fTetWild) y contraste automático en cada ensayo.
+            </li>
+            <li>
+              <strong>Resistencia al optimizar:</strong> la seguridad de la pieza maciza se corrige por porcentaje de relleno; es una estimación, no un ensayo físico destructivo.
+            </li>
+            <li>
+              <strong>Rotura:</strong> cálculo en seco y sin fatiga, impactos ni deformación térmica.
+            </li>
+            <li>
+              <strong>Auditoría de G-code:</strong> verifica geometría, apoyos, caudal y temperaturas; no detecta humedad del filamento, alabeo ni una cama mal nivelada.
+            </li>
+            <li>
+              <strong>Control físico:</strong> Gantry nunca envía trabajos automáticamente a la impresora.
+            </li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- CIERRE -->
+    <footer class="closing">
+      <div class="closing-inner">
+        <div class="closing-top">
+          <span class="closing-tag">RETO @ADRIAN_DEV</span>
+          <span class="closing-stack">CALCULIX · AKANTU · ELEGOOSLICER · OPENSCAD · THREE.JS · MCP</span>
+        </div>
+
+        <div class="closing-main">
+          <div>
+            <div class="closing-title">GANTRY</div>
+            <p class="closing-sub">MODELA. ROMPE. LAMINA. IMPRIME.</p>
+          </div>
+          <div class="closing-cta">
+            <a class="btn btn--orange btn--xl" data-github href="https://github.com/seryio2004/gantry" target="_blank" rel="noopener noreferrer">
+              <svg class="ico ico--lg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.09 3.29 9.4 7.86 10.92.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+              VER EN GITHUB
+            </a>
+            <span class="closing-url" id="github-url-text">github.com/seryio2004/gantry</span>
+          </div>
+        </div>
+
+        <div class="closing-foot">
+          <span>DATOS MEDIDOS SOBRE SOPORTE DE ESTANTE 90×80×24 MM EN ELEGOO NEPTUNE 4 PRO</span>
+          <span>DESPLIEGUE 100% LOCAL · DOCKER COMPOSE</span>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,594 @@
+{
+ "fecha": "24/12/2026",
+ "motores": {
+  "CalculiX": "2.20",
+  "Akantu": "5.0.7",
+  "fTetWild": "pytetwild 0.4.2"
+ },
+ "total": 45,
+ "superadas": 45,
+ "huella": "b7935ccf6049ba5e",
+ "segundos": 1240,
+ "grupos": [
+  {
+   "id": "repetir",
+   "nombre": "El mismo cálculo da siempre lo mismo",
+   "que": "Quince pasadas seguidas de CalculiX con la misma pieza. Caza los fallos que solo aparecen de vez en cuando.",
+   "tope": 0.001,
+   "total": 1,
+   "superadas": 1,
+   "peor": 0.0,
+   "pruebas": [
+    {
+     "grupo": "repetir",
+     "nombre": "Tensiones en 15 pasadas",
+     "unidad": "%",
+     "valor": 100.0,
+     "esperado": 100.0,
+     "contra": "CalculiX, 3703 tetraedros",
+     "diferencia": 0.0,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "id": "mismo",
+   "nombre": "Mismo modelo resuelto por CalculiX",
+   "que": "Desplazamientos y tensiones de piezas reales, nodo a nodo. Prueba que el motor propio, que se usa en la rotura y el contacto, resuelve bien las ecuaciones.",
+   "tope": 0.1,
+   "total": 8,
+   "superadas": 8,
+   "peor": 0.00394,
+   "pruebas": [
+    {
+     "grupo": "mismo",
+     "nombre": "Perilla empujada de lado: desplazamientos",
+     "unidad": "%",
+     "valor": 100.00017191019833,
+     "esperado": 100.0,
+     "contra": "CalculiX, 42406 hexaedros iguales",
+     "diferencia": 0.00017,
+     "ok": true,
+     "pieza": "sampler-raspberry-pi/v1/modelos/perilla.stl"
+    },
+    {
+     "grupo": "mismo",
+     "nombre": "Perilla empujada de lado: tensiones",
+     "unidad": "%",
+     "valor": 100.00394113488804,
+     "esperado": 100.0,
+     "contra": "CalculiX, 42406 hexaedros iguales",
+     "diferencia": 0.00394,
+     "ok": true,
+     "pieza": "sampler-raspberry-pi/v1/modelos/perilla.stl"
+    },
+    {
+     "grupo": "mismo",
+     "nombre": "Pestillo, flexión: desplazamientos",
+     "unidad": "%",
+     "valor": 100.00021504906279,
+     "esperado": 100.0,
+     "contra": "CalculiX, 43027 hexaedros iguales",
+     "diferencia": 0.00022,
+     "ok": true,
+     "pieza": "bassdojo-seguro-correa/v5.3/C/modelos/pestillo_CL53.stl"
+    },
+    {
+     "grupo": "mismo",
+     "nombre": "Pestillo, flexión: tensiones",
+     "unidad": "%",
+     "valor": 100.00373923002975,
+     "esperado": 100.0,
+     "contra": "CalculiX, 43027 hexaedros iguales",
+     "diferencia": 0.00374,
+     "ok": true,
+     "pieza": "bassdojo-seguro-correa/v5.3/C/modelos/pestillo_CL53.stl"
+    },
+    {
+     "grupo": "mismo",
+     "nombre": "Cuerpo del seguro, brazo hacia arriba: desplazamientos",
+     "unidad": "%",
+     "valor": 100.00012466632188,
+     "esperado": 100.0,
+     "contra": "CalculiX, 42814 hexaedros iguales",
+     "diferencia": 0.00012,
+     "ok": true,
+     "pieza": "bassdojo-seguro-correa/v5.3/C/modelos/cuerpo.stl"
+    },
+    {
+     "grupo": "mismo",
+     "nombre": "Cuerpo del seguro, brazo hacia arriba: tensiones",
+     "unidad": "%",
+     "valor": 100.00360254696425,
+     "esperado": 100.0,
+     "contra": "CalculiX, 42814 hexaedros iguales",
+     "diferencia": 0.0036,
+     "ok": true,
+     "pieza": "bassdojo-seguro-correa/v5.3/C/modelos/cuerpo.stl"
+    },
+    {
+     "grupo": "mismo",
+     "nombre": "Carcasa del sampler, pared lateral: desplazamientos",
+     "unidad": "%",
+     "valor": 100.0001841209578,
+     "esperado": 100.0,
+     "contra": "CalculiX, 53485 hexaedros iguales",
+     "diferencia": 0.00018,
+     "ok": true,
+     "pieza": "sampler-raspberry-pi/v1/modelos/carcasa-base.stl"
+    },
+    {
+     "grupo": "mismo",
+     "nombre": "Carcasa del sampler, pared lateral: tensiones",
+     "unidad": "%",
+     "valor": 100.00117135988316,
+     "esperado": 100.0,
+     "contra": "CalculiX, 53485 hexaedros iguales",
+     "diferencia": 0.00117,
+     "ok": true,
+     "pieza": "sampler-raspberry-pi/v1/modelos/carcasa-base.stl"
+    }
+   ]
+  },
+  {
+   "id": "teoria",
+   "nombre": "Soluciones de libro",
+   "que": "Vigas, torsión y concentración de tensiones con fórmula conocida.",
+   "tope": 10,
+   "total": 6,
+   "superadas": 6,
+   "peor": 8.22947,
+   "pruebas": [
+    {
+     "grupo": "teoria",
+     "nombre": "Viga en voladizo: flecha",
+     "unidad": "mm",
+     "valor": 2.2495,
+     "esperado": 2.31696,
+     "contra": "Timoshenko",
+     "diferencia": -2.91157,
+     "ok": true
+    },
+    {
+     "grupo": "teoria",
+     "nombre": "Viga en voladizo: tensión junto a la franja del apoyo",
+     "unidad": "MPa",
+     "valor": 12.9,
+     "esperado": 14.056799999999999,
+     "contra": "Navier",
+     "diferencia": -8.22947,
+     "ok": true
+    },
+    {
+     "grupo": "teoria",
+     "nombre": "Barra estirada: alargamiento",
+     "unidad": "mm",
+     "valor": 0.1986,
+     "esperado": 0.2,
+     "contra": "Hooke",
+     "diferencia": -0.7,
+     "ok": true
+    },
+    {
+     "grupo": "teoria",
+     "nombre": "Barra cuadrada: giro por torsión",
+     "unidad": "rad",
+     "valor": 0.03830349248161765,
+     "esperado": 0.0384068278805121,
+     "contra": "Saint-Venant; Roark",
+     "diferencia": -0.26905,
+     "ok": true
+    },
+    {
+     "grupo": "teoria",
+     "nombre": "Placa con agujero: pico de tensión",
+     "unidad": "MPa",
+     "valor": 29.07,
+     "esperado": 28.922222222222228,
+     "contra": "Peterson, Heywood",
+     "diferencia": 0.51095,
+     "ok": true
+    },
+    {
+     "grupo": "teoria",
+     "nombre": "Placa con dos muescas redondas: pico de tensión",
+     "unidad": "MPa",
+     "valor": 25.38,
+     "esperado": 25.282043771043774,
+     "contra": "Peterson; Roark",
+     "diferencia": 0.38745,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "id": "malla",
+   "nombre": "La malla no decide el resultado",
+   "que": "Piezas reales calculadas con la precisión normal y con una malla mucho más fina.",
+   "tope": 15,
+   "total": 8,
+   "superadas": 8,
+   "peor": 4.07299,
+   "pruebas": [
+    {
+     "grupo": "malla",
+     "nombre": "Perilla empujada de lado: desplazamiento",
+     "unidad": "mm",
+     "valor": 0.0069,
+     "esperado": 0.0069,
+     "contra": "CalculiX, malla fina de 42990 tetraedros",
+     "diferencia": 0.0,
+     "ok": true,
+     "pieza": "sampler-raspberry-pi/v1/modelos/perilla.stl"
+    },
+    {
+     "grupo": "malla",
+     "nombre": "Perilla empujada de lado: tensión",
+     "unidad": "MPa",
+     "valor": 0.95,
+     "esperado": 0.96,
+     "contra": "CalculiX, malla fina de 42990 tetraedros",
+     "diferencia": -1.04167,
+     "ok": true,
+     "pieza": "sampler-raspberry-pi/v1/modelos/perilla.stl"
+    },
+    {
+     "grupo": "malla",
+     "nombre": "Pestillo, flexión: desplazamiento",
+     "unidad": "mm",
+     "valor": 2.5303,
+     "esperado": 2.5921,
+     "contra": "CalculiX, malla fina de 7902 tetraedros",
+     "diferencia": -2.38417,
+     "ok": true,
+     "pieza": "bassdojo-seguro-correa/v5.3/C/modelos/pestillo_CL53.stl"
+    },
+    {
+     "grupo": "malla",
+     "nombre": "Pestillo, flexión: tensión",
+     "unidad": "MPa",
+     "valor": 29.44,
+     "esperado": 30.69,
+     "contra": "CalculiX, malla fina de 7902 tetraedros",
+     "diferencia": -4.07299,
+     "ok": true,
+     "pieza": "bassdojo-seguro-correa/v5.3/C/modelos/pestillo_CL53.stl"
+    },
+    {
+     "grupo": "malla",
+     "nombre": "Cuerpo del seguro, brazo hacia arriba: desplazamiento",
+     "unidad": "mm",
+     "valor": 0.1537,
+     "esperado": 0.1523,
+     "contra": "CalculiX, malla fina de 21478 tetraedros",
+     "diferencia": 0.91924,
+     "ok": true,
+     "pieza": "bassdojo-seguro-correa/v5.3/C/modelos/cuerpo.stl"
+    },
+    {
+     "grupo": "malla",
+     "nombre": "Cuerpo del seguro, brazo hacia arriba: tensión",
+     "unidad": "MPa",
+     "valor": 5.01,
+     "esperado": 5.12,
+     "contra": "CalculiX, malla fina de 21478 tetraedros",
+     "diferencia": -2.14844,
+     "ok": true,
+     "pieza": "bassdojo-seguro-correa/v5.3/C/modelos/cuerpo.stl"
+    },
+    {
+     "grupo": "malla",
+     "nombre": "Carcasa del sampler, pared lateral: desplazamiento",
+     "unidad": "mm",
+     "valor": 0.2871,
+     "esperado": 0.2951,
+     "contra": "CalculiX, malla fina de 48432 tetraedros",
+     "diferencia": -2.71095,
+     "ok": true,
+     "pieza": "sampler-raspberry-pi/v1/modelos/carcasa-base.stl"
+    },
+    {
+     "grupo": "malla",
+     "nombre": "Carcasa del sampler, pared lateral: tensión",
+     "unidad": "MPa",
+     "valor": 4.5,
+     "esperado": 4.57,
+     "contra": "CalculiX, malla fina de 48432 tetraedros",
+     "diferencia": -1.53173,
+     "ok": true,
+     "pieza": "sampler-raspberry-pi/v1/modelos/carcasa-base.stl"
+    }
+   ]
+  },
+  {
+   "id": "propio",
+   "nombre": "Rigidez del motor de rotura frente a CalculiX",
+   "que": "Dos programas y dos mallas distintas para la misma pieza y carga. Donde su malla no sirve, tiene que avisar.",
+   "tope": 15,
+   "total": 4,
+   "superadas": 4,
+   "peor": 10.0,
+   "pruebas": [
+    {
+     "grupo": "propio",
+     "nombre": "Perilla empujada de lado: desplazamiento",
+     "unidad": "mm",
+     "valor": 0.0066999,
+     "esperado": 0.0069,
+     "contra": "CalculiX, tetraedros",
+     "diferencia": -2.9,
+     "ok": true,
+     "pieza": "sampler-raspberry-pi/v1/modelos/perilla.stl"
+    },
+    {
+     "grupo": "propio",
+     "nombre": "Pestillo, flexión: desplazamiento",
+     "unidad": "mm",
+     "valor": 2.7479058000000003,
+     "esperado": 2.5303,
+     "contra": "CalculiX, tetraedros",
+     "diferencia": 8.6,
+     "ok": true,
+     "pieza": "bassdojo-seguro-correa/v5.3/C/modelos/pestillo_CL53.stl"
+    },
+    {
+     "grupo": "propio",
+     "nombre": "Cuerpo del seguro, brazo hacia arriba: desplazamiento",
+     "unidad": "mm",
+     "valor": 0.13833,
+     "esperado": 0.1537,
+     "contra": "CalculiX, tetraedros",
+     "diferencia": -10.0,
+     "ok": true,
+     "pieza": "bassdojo-seguro-correa/v5.3/C/modelos/cuerpo.stl"
+    },
+    {
+     "grupo": "propio",
+     "nombre": "Carcasa del sampler, pared lateral: avisa de que su malla no sirve",
+     "unidad": "",
+     "valor": 1.0,
+     "esperado": 1.0,
+     "contra": "Pared de 1,45 mm",
+     "diferencia": 0.0,
+     "ok": true,
+     "pieza": "sampler-raspberry-pi/v1/modelos/carcasa-base.stl"
+    }
+   ]
+  },
+  {
+   "id": "contacto",
+   "nombre": "Contacto entre piezas",
+   "que": "Una viga que llega a un tope, frente a CalculiX con elementos de contacto y a la fórmula.",
+   "tope": 5,
+   "total": 2,
+   "superadas": 2,
+   "peor": 0.78897,
+   "pruebas": [
+    {
+     "grupo": "contacto",
+     "nombre": "Viga contra un tope: descenso de la punta",
+     "unidad": "mm",
+     "valor": 1.0000692913193914,
+     "esperado": 1.00006875,
+     "contra": "CalculiX, GAPUNI",
+     "diferencia": 5e-05,
+     "ok": true
+    },
+    {
+     "grupo": "contacto",
+     "nombre": "Viga contra un tope: fuerza en el tope",
+     "unidad": "N",
+     "valor": 5.543393090322802,
+     "esperado": 5.500000000002725,
+     "contra": "CalculiX, GAPUNI",
+     "diferencia": 0.78897,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "id": "resistencia",
+   "nombre": "Rotura de piezas sin grieta",
+   "que": "Barras estiradas a lo largo y entre capas: tienen que romper a resistencia por sección.",
+   "tope": 20,
+   "total": 4,
+   "superadas": 4,
+   "peor": 18.62036,
+   "pruebas": [
+    {
+     "grupo": "resistencia",
+     "nombre": "Barra estirada a lo largo, PLA",
+     "unidad": "N",
+     "valor": 1314.1262541979763,
+     "esperado": 1600.0,
+     "contra": "Resistencia por sección",
+     "diferencia": -17.86711,
+     "ok": true
+    },
+    {
+     "grupo": "resistencia",
+     "nombre": "Barra estirada a lo largo, Nailon",
+     "unidad": "N",
+     "valor": 1438.5442389419538,
+     "esperado": 1536.0,
+     "contra": "Resistencia por sección",
+     "diferencia": -6.34478,
+     "ok": true
+    },
+    {
+     "grupo": "resistencia",
+     "nombre": "Barra estirada entre capas, PLA",
+     "unidad": "N",
+     "valor": 1458.323124042202,
+     "esperado": 1792.0,
+     "contra": "Resistencia por sección",
+     "diferencia": -18.62036,
+     "ok": true
+    },
+    {
+     "grupo": "resistencia",
+     "nombre": "Barra estirada entre capas, Nailon",
+     "unidad": "N",
+     "valor": 1776.5390860916339,
+     "esperado": 1920.0,
+     "contra": "Resistencia por sección",
+     "diferencia": -7.47192,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "id": "fractura",
+   "nombre": "Rotura de probetas con grieta",
+   "que": "Probetas normalizadas (SENT, DENT y SENB) frente a la mecánica de fractura clásica.",
+   "tope": 15,
+   "total": 6,
+   "superadas": 6,
+   "peor": 12.92667,
+   "pruebas": [
+    {
+     "grupo": "fractura",
+     "nombre": "SENT 0,25, PLA",
+     "unidad": "N",
+     "valor": 1166.5349667484336,
+     "esperado": 1273.994319387927,
+     "contra": "Tada, Paris e Irwin; ASTM E399",
+     "diferencia": -8.43484,
+     "ok": true
+    },
+    {
+     "grupo": "fractura",
+     "nombre": "SENT 0,4, PLA",
+     "unidad": "N",
+     "valor": 686.9866178141478,
+     "esperado": 718.8619278334796,
+     "contra": "Tada, Paris e Irwin; ASTM E399",
+     "diferencia": -4.43414,
+     "ok": true
+    },
+    {
+     "grupo": "fractura",
+     "nombre": "SENT 0,5, PLA",
+     "unidad": "N",
+     "valor": 439.54652116369846,
+     "esperado": 478.6126454344063,
+     "contra": "Tada, Paris e Irwin; ASTM E399",
+     "diferencia": -8.16237,
+     "ok": true
+    },
+    {
+     "grupo": "fractura",
+     "nombre": "DENT 0,25, PLA",
+     "unidad": "N",
+     "valor": 1493.4263112873082,
+     "esperado": 1617.2648557952998,
+     "contra": "Tada, Paris e Irwin; ASTM E399",
+     "diferencia": -7.65728,
+     "ok": true
+    },
+    {
+     "grupo": "fractura",
+     "nombre": "SENB 0,3, PLA",
+     "unidad": "N",
+     "valor": 171.71454197241385,
+     "esperado": 197.2068123811488,
+     "contra": "Tada, Paris e Irwin; ASTM E399",
+     "diferencia": -12.92667,
+     "ok": true
+    },
+    {
+     "grupo": "fractura",
+     "nombre": "SENB 0,5, PLA",
+     "unidad": "N",
+     "valor": 102.91920925919149,
+     "esperado": 112.67605633802816,
+     "contra": "Tada, Paris e Irwin; ASTM E399",
+     "diferencia": -8.6592,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "id": "akantu",
+   "nombre": "Las mismas probetas en Akantu",
+   "que": "Rotura por campo de fase en el motor libre de la EPFL.",
+   "tope": 20,
+   "total": 6,
+   "superadas": 6,
+   "peor": 16.37089,
+   "pruebas": [
+    {
+     "grupo": "akantu",
+     "nombre": "SENT 0,25, PLA",
+     "unidad": "N",
+     "valor": 1166.5349667484336,
+     "esperado": 1363.9273085298569,
+     "contra": "Akantu 5.0.7",
+     "diferencia": -14.47235,
+     "ok": true,
+     "teoria": 1273.994319387927
+    },
+    {
+     "grupo": "akantu",
+     "nombre": "SENT 0,4, PLA",
+     "unidad": "N",
+     "valor": 686.9866178141478,
+     "esperado": 760.0377939159084,
+     "contra": "Akantu 5.0.7",
+     "diferencia": -9.61152,
+     "ok": true,
+     "teoria": 718.8619278334796
+    },
+    {
+     "grupo": "akantu",
+     "nombre": "SENT 0,5, PLA",
+     "unidad": "N",
+     "valor": 439.54652116369846,
+     "esperado": 505.7338929132154,
+     "contra": "Akantu 5.0.7",
+     "diferencia": -13.08739,
+     "ok": true,
+     "teoria": 478.6126454344063
+    },
+    {
+     "grupo": "akantu",
+     "nombre": "DENT 0,25, PLA",
+     "unidad": "N",
+     "valor": 1493.4263112873082,
+     "esperado": 1681.1527295815854,
+     "contra": "Akantu 5.0.7",
+     "diferencia": -11.16653,
+     "ok": true,
+     "teoria": 1617.2648557952998
+    },
+    {
+     "grupo": "akantu",
+     "nombre": "SENB 0,3, PLA",
+     "unidad": "N",
+     "valor": 171.71454197241385,
+     "esperado": 205.3286715002751,
+     "contra": "Akantu 5.0.7",
+     "diferencia": -16.37089,
+     "ok": true,
+     "teoria": 197.2068123811488
+    },
+    {
+     "grupo": "akantu",
+     "nombre": "SENB 0,5, PLA",
+     "unidad": "N",
+     "valor": 102.91920925919149,
+     "esperado": 116.07474972433258,
+     "contra": "Akantu 5.0.7",
+     "diferencia": -11.33368,
+     "ok": true,
+     "teoria": 112.67605633802816
+    }
+   ]
+  }
+ ],
+ "tension_cubos": {
+  "Perilla empujada de lado": -1.1,
+  "Pestillo, flexión": 13.4,
+  "Cuerpo del seguro, brazo hacia arriba": -12.2
+ }
+}

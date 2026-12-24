@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax check Node server modules
+        run: |
+          for f in *.mjs; do
+            node --check "$f"
+          done
+
+      - name: Syntax check Python modules
+        run: python3 -m py_compile calculo/*.py laminador/*.py
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Build landing page
+        run: npx vite build --config landing/vite.config.js landing
