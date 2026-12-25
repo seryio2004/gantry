@@ -56,9 +56,9 @@ for a, c in zip((E['rompe1'], E['rompe2'], E['rompe3']), GO['crac']):
     for k in range(int(60*d)): i = int(len(e)*min(.999, rng.random()**.45)); n = min(260, len(e)-i); cruj[i:i+n] += rng.normal(0, 1, n)*np.exp(-np.arange(n)/40)*rng.random()
     pon(fx, tension*(.25+.75*u) + f(cruj, 700, t='high')*.5*u, a, .5); crac(c, 1.0)
     for k in range(int(d/.25)): pon(mus, plato(.02), c-(k+1)*.25, .35)
-# 2. «Menos mal que no existe»: al revés, silencio, y el nombre cae con el golpe.
+# 2. «Todavía no la has impreso»: al revés, silencio, y el nombre cae con el golpe.
 e = eje(1.4); u = e/1.4; pon(fx, np.sin(2*np.pi*np.cumsum(180-120*u)/SR)*(1-u)*.3, E['noexiste'], .5); barrido(E['titulo']-1.0, 1.0, .75)
-impacto(E['titulo'], 1.15); tramo(E['titulo'], E['encargo'], corte=(700, 1500), metal=1); golpe(pal('05', 3)-.04, .5, 260); golpe(pal('05', 6)-.04, .5, 330)
+impacto(E['titulo'], 1.15); tramo(E['titulo'], E['encargo'], corte=(700, 1500), metal=1); golpe(pal('04', 1)-.04, .35, 200); golpe(pal('04', 5)-.04, .5, 240); golpe(pal('05', 3)-.04, .5, 260); golpe(pal('05', 7)-.04, .5, 330)
 # 3. Encargo: se para la música y se oyen las teclas.
 tramo(E['encargo'], E['modela'], bombo_=0, cajas=0, platos=.5, bajo=.35, corte=(260, 260)); golpe(E['encargo'], .8, 220)
 for w in V['06']:
@@ -66,7 +66,7 @@ for w in V['06']:
 barrido(E['modela']-.8, .8, .5); tramo(E['modela'], E['carga'], corte=(500, 1100), metal=.6)
 for k, t in enumerate(GO['fases']): golpe(t, .85, 260+k*70)
 # 4. Carga y rotura.
-sube = pal('09', 1)-.04; roto = GO['crac'][3]
+sube = pal('09', 4)-.04; roto = GO['crac'][3]
 golpe(GO['peso'], 1.1, 160); golpe(GO['cerca']+.35, .5, 520); tramo(E['carga'], sube, corte=(1100, 500), cajas=.7, metal=.4)
 d = roto-sube; e = eje(d); u = e/d; pon(fx, np.sin(2*np.pi*np.cumsum(60+130*u**2)/SR)*u*.5, sube, .8); crac(roto, 1.1)
 tramo(roto+1.5, E['treinta'], bombo_=.7, cajas=0, platos=.6, bajo=.5, corte=(300, 650)); barrido(E['treinta']-.6, .6, .3)
@@ -75,7 +75,7 @@ tramo(E['treinta'], E['mejor'], corte=(600, 2200), metal=.5); esc = [0, 3, 5, 7,
 def pitido(k, t, g=.62): q = eje(.09); fr = 329.6*2**(esc[(k*3) % 8]/12)*(1+k//15); pon(fx, np.sign(np.sin(2*np.pi*fr*q))*np.exp(-q*38)*.22, t, g, -.7+1.4*(k % 6)/5)
 for k in range(30): pitido(k, LA['de']+k*LA['paso'])
 golpe(LA['criba'], .9, 180); barrido(E['mejor']-.75, .75, .5); impacto(E['mejor'], .9); tramo(E['mejor'], E['imprime']-1, corte=(500, 900), metal=.3, cajas=.8, bajo=.8)
-for k, t in enumerate((pal('11', 0)-.05, pal('11', 1)-.05, pal('11', 5)-.05, GO['seguridad'])): golpe(t, .75, 220+60*k)
+for k, t in enumerate((pal('11', 1)-.05, pal('11', 2)-.05, pal('11', 6)-.05, GO['seguridad'])): golpe(t, .75, 220+60*k)
 barrido(E['imprime']-1, 1.0, .6); impacto(E['imprime'], .7)
 # 6. Motores: la velocidad de cada eje en el G-code, afinada a la escala, cuenta la impresión.
 b = np.fromfile(R/'public/datos/bueno.bin', np.uint8); n = D['bueno']['segmentos']; F4 = b[:24*n].view('<f4').reshape(6, n); x0, y0, x1, y1, z, tt = F4; dt = np.maximum(np.diff(tt, prepend=0), 1e-5); vx = np.abs(x1-x0)/dt; vy = np.abs(y1-y0)/dt
@@ -90,18 +90,18 @@ for i in range(pasos):
         if fr == 0: continue
         ph = fase[c]+2*np.pi*fr*np.arange(q)/SR; fase[c] = ph[-1]; e = np.minimum(1, np.arange(q)/120)*np.minimum(1, (q-np.arange(q))/300)*np.exp(-np.arange(q)/SR*7); o = (np.sign(np.sin(ph))*.5+np.sin(ph))*e*.3; bus[i*q:(i+1)*q, c] += o; bus[i*q:(i+1)*q, 1-c] += o*.35
 pon(mus, f(bus, 5200), E['imprime'], .72); tramo(E['imprime'], GO['lista'], bombo_=.75, bajo=.55, cajas=0, platos=.8, corte=(350, 800)); barrido(GO['lista']-1, 1.0, .5); impacto(GO['lista'], .9); tramo(GO['lista'], E['falla'], corte=(900, 900))
-# 7. Fallo: alarma justo en «cae».
+# 7. Fallo: alarma justo en «alerta en capa cuarenta y nueve».
 fa = GO['fallo']; tramo(E['falla'], fa, bombo_=0, cajas=0, platos=.6, bajo=.5, corte=(260, 420)); barrido(fa-.7, .7, .25)
 for k in range(5):
     q = eje(.22); pon(fx, np.sign(np.sin(2*np.pi*(311 if k % 2 else 233)*q))*np.minimum(1, (.22-q)*60)*.3, fa+k*.25, .55*(1-k*.12))
-impacto(fa, 1.1); e = eje(.5); pon(fx, (2*((np.cumsum(220*np.exp(-e*4)+30)/SR) % 1)-1)*np.exp(-e*4)*.5, fa, .6); tramo(fa+1.5, E['mueve'], bombo_=.8, cajas=0, corte=(300, 700), bajo=.7)
+impacto(fa, 1.1); e = eje(.5); pon(fx, (2*((np.cumsum(220*np.exp(-e*4)+30)/SR) % 1)-1)*np.exp(-e*4)*.5, fa, .6); golpe(pal('13', 8)-.04, .5, 240); tramo(fa+1.75, E['mueve'], bombo_=.8, cajas=0, corte=(300, 700), bajo=.7)
 # 8. Mecanismo, impresoras, cuatro golpes y cierre.
-tramo(E['mueve'], E['maquinas'], corte=(700, 1200), metal=1); golpe(E['mueve']+1.6, .7, 900); golpe(pal('15', 5)-.04, .5, 420); golpe(E['mueve']+3.3, .8, 760); barrido(E['maquinas']-.7, .7, .4); impacto(E['maquinas'], .8)
-tramo(E['maquinas'], E['cuatro'], corte=(900, 1800), metal=.8); impacto(pal('16', 2)-.04, .6); impacto(pal('16', 4)-.04, .8); barrido(E['cuatro']-.6, .6, .5)
+tramo(E['mueve'], E['maquinas'], corte=(700, 1200), metal=1); golpe(E['mueve']+1.6, .7, 900); golpe(pal('15', 4)-.04, .5, 420); golpe(E['mueve']+3.3, .8, 760); barrido(E['maquinas']-.7, .7, .4); impacto(E['maquinas'], .8)
+tramo(E['maquinas'], E['cuatro'], corte=(900, 1800), metal=.8); impacto(pal('16', 2)-.04, .6); impacto(pal('16', 6)-.04, .8); barrido(E['cuatro']-.6, .6, .5)
 tramo(E['cuatro'], E['cierre'], bombo_=0, cajas=0, platos=1, bajo=.9, corte=(700, 1900), metal=.6)
 for i, t in enumerate(GO['cuatro']): impacto(t, 1.0); golpe(t, .9, 200+80*i); pon(mus, caja(), t, .7)
 crac(GO['cuatro'][1]+.12, .8)
-for k in range(8): pitido(k, GO['cuatro'][2]+.1+k*.072, .5)
+for k in range(5): pitido(k, GO['cuatro'][2]+.1+k*.072, .5)
 barrido(E['cierre']-.7, .7, .7); impacto(E['cierre'], 1.2); tramo(E['cierre'], GO['banda'], corte=(1200, 500), metal=.5, cajas=.8); crac(pal('18', 1)-.04, .3); impacto(GO['banda'], 1.0); e = eje(2.3); pon(mus, sierra(nota(0), 2.3, 300)*np.exp(-e*1.4), GO['banda'], .5)
 # Voces. La del agente pasa por un altavoz pequeño.
 G = {l['id']: l for l in json.loads((R/'src/guion.json').read_text(encoding='utf-8'))['lineas']}

@@ -1,100 +1,26 @@
 {
  "voces": {
-  "N": {
-   "nombre": "David Martin - Confident and Balanced",
-   "id": "Nh2zY9kknu6z4pZy6FhD"
-  },
-  "A": {
-   "nombre": "Fiona - Warm & Engaging",
-   "id": "ElGl0o9qwShv7sa2jOeA"
-  }
+  "N": { "nombre": "David Martin - Confident and Balanced", "id": "Nh2zY9kknu6z4pZy6FhD", "estabilidad": 0.62 },
+  "A": { "nombre": "Fiona - Warm & Engaging", "id": "ElGl0o9qwShv7sa2jOeA", "estabilidad": 0.7 }
  },
  "modelo": "eleven_v4",
  "lineas": [
-  {
-   "id": "01",
-   "v": "N",
-   "t": "Esta pieza se va a romper."
-  },
-  {
-   "id": "02",
-   "v": "N",
-   "t": "Esta también."
-  },
-  {
-   "id": "03",
-   "v": "N",
-   "t": "Y esta."
-  },
-  {
-   "id": "04",
-   "v": "N",
-   "t": "Menos mal que no existe."
-  },
-  {
-   "id": "05",
-   "v": "N",
-   "t": "Se llama Gantry. Rompe tus piezas antes de que las imprimas."
-  },
-  {
-   "id": "06",
-   "v": "N",
-   "t": "Le pides un soporte para quince kilos."
-  },
-  {
-   "id": "07",
-   "v": "A",
-   "t": "Lo dibujo."
-  },
-  {
-   "id": "08",
-   "v": "A",
-   "t": "Parte a ciento treinta. Estimado."
-  },
-  {
-   "id": "09",
-   "v": "N",
-   "t": "Aguanta. Pues más peso."
-  },
-  {
-   "id": "10",
-   "v": "N",
-   "t": "¿Y cómo la imprimes? Prueba treinta maneras."
-  },
-  {
-   "id": "11",
-   "v": "A",
-   "t": "Tumbada. Cincuenta y nueve minutos. Setenta y cuatro céntimos."
-  },
-  {
-   "id": "12",
-   "v": "N",
-   "t": "Antes de encender la impresora, ya la ha impreso."
-  },
-  {
-   "id": "13",
-   "v": "A",
-   "t": "Sin soportes, se cae."
-  },
-  {
-   "id": "14",
-   "v": "N",
-   "t": "Mejor saberlo ahora."
-  },
-  {
-   "id": "15",
-   "v": "N",
-   "t": "¿Lleva piezas móviles? Mira si rozan."
-  },
-  {
-   "id": "16",
-   "v": "N",
-   "t": "Con tu impresora. Y en tu máquina."
-  },
-  {
-   "id": "18",
-   "v": "N",
-   "t": "Gantry. Rómpelo antes de imprimirlo."
-  }
+  { "id": "01", "v": "N", "t": "Esta pieza se rompe." },
+  { "id": "02", "v": "N", "t": "Esta también." },
+  { "id": "03", "v": "N", "t": "Y esta.", "de": { "1": 0.17 } },
+  { "id": "04", "v": "N", "t": "Tranquilo. Todavía no la has impreso." },
+  { "id": "05", "v": "N", "t": "Se llama Gantry. El taller tres dé de tu agente." },
+  { "id": "06", "v": "N", "t": "Le pides un soporte para quince kilos." },
+  { "id": "07", "v": "A", "t": "Modelado en código." },
+  { "id": "09", "v": "N", "t": "Con quince va sobrado. Sube la carga." },
+  { "id": "08", "v": "A", "t": "Cede a ciento treinta kilos. Estimado." },
+  { "id": "10", "v": "N", "t": "Ahora elige cómo imprimirla. Prueba treinta laminados reales." },
+  { "id": "11", "v": "A", "t": "Mejor tumbada. Cincuenta y nueve minutos, setenta y cuatro céntimos." },
+  { "id": "12", "v": "N", "t": "Y antes de calentar la boquilla, la imprime entera en virtual." },
+  { "id": "13", "v": "A", "t": "Alerta en capa cuarenta y nueve. Sin soportes, cuelga en el aire." },
+  { "id": "14", "v": "N", "t": "Mejor enterarse aquí que en la cama." },
+  { "id": "15", "v": "N", "t": "¿Tiene piezas móviles? También mide si rozan." },
+  { "id": "16", "v": "N", "t": "Laminador oficial, casi cuatrocientas impresoras y todo en tu máquina." },
+  { "id": "18", "v": "N", "t": "Gantry. Rómpelo antes de imprimirlo." }
  ]
 }
