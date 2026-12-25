@@ -10,18 +10,18 @@ import { readFileSync } from 'node:fs';
 const RAIZ = path.resolve(process.env.MODELOS || '/modelos'), WEB = (process.env.URL_PUBLICA || 'http://127.0.0.1:8094').replace(/\/$/, '');
 const obj = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const ZONA = {
-  type: 'object', description: 'Zona de la superficie, en mm y en las coordenadas del STL. Si pones varias claves se cumplen todas a la vez (intersección).',
+  type: 'object', description: 'Surface zone in mm in STL coordinates. Multiple keys are intersected.',
   properties: {
-    cara: { enum: ['abajo', 'arriba', 'izquierda', 'derecha', 'frente', 'detras'], description: 'Lado de la caja que envuelve la pieza (izquierda = X mínima, frente = Y mínima, abajo = Z mínima).' },
-    cuerpo: { type: 'array', items: { type: 'number' }, description: 'Solo con «cara» y si el archivo trae varias piezas sueltas: un punto [x, y, z] de la que se prueba.' },
-    superficie: { type: 'object', properties: { punto: { type: 'array', items: { type: 'number' } } }, required: ['punto'], description: 'La cara entera que contiene ese punto [x, y, z]: plana, o toda la pared curva de un agujero o cilindro. Es lo más parecido a cómo se sujeta o se carga una pieza de verdad.' },
+    cara: { enum: ['abajo', 'arriba', 'izquierda', 'derecha', 'frente', 'detras'], description: 'Bounding-box side (izquierda = min X, frente = min Y, abajo = min Z).' },
+    cuerpo: { type: 'array', items: { type: 'number' }, description: 'Only with «cara» when a file contains multiple disconnected bodies: a point [x, y, z] on the target body.' },
+    superficie: { type: 'object', properties: { punto: { type: 'array', items: { type: 'number' } } }, required: ['punto'], description: 'Entire face containing [x, y, z]: planar face or full cylindrical/hole wall. Closest match to real mounting and loading.' },
     esfera: { type: 'object', properties: { centro: { type: 'array', items: { type: 'number' } }, radio: { type: 'number' } } },
     caja: { type: 'object', properties: { min: { type: 'array', items: { type: 'number' } }, max: { type: 'array', items: { type: 'number' } } } },
-    cilindro: { type: 'object', description: 'Eje vertical (Z).', properties: { centro: { type: 'array', items: { type: 'number' }, description: '[x, y]' }, radio: { type: 'number' }, radio_interior: { type: 'number' }, z: { type: 'array', items: { type: 'number' }, description: '[z mínima, z máxima]' } } },
+    cilindro: { type: 'object', description: 'Vertical axis (Z).', properties: { centro: { type: 'array', items: { type: 'number' }, description: '[x, y]' }, radio: { type: 'number' }, radio_interior: { type: 'number' }, z: { type: 'array', items: { type: 'number' }, description: '[min z, max z]' } } },
   },
 };
-const MATERIALES = JSON.parse(readFileSync('calculo/materiales.json', 'utf8')), MATERIAL = { enum: Object.keys(MATERIALES), description: 'Aluminio y acero solo admiten tensiones, no rotura.' };
-const CAPAS = { enum: ['z', 'y', 'x'], description: 'Eje en el que se apilan las capas al imprimir. Por defecto z: la pieza se imprime como está en el archivo.' }, REFERENCIA = 'Pieza en la que están marcadas las zonas, si no es la misma: se llevan a esta por su posición relativa.';
+const MATERIALES = JSON.parse(readFileSync('calculo/materiales.json', 'utf8')), MATERIAL = { enum: Object.keys(MATERIALES), description: 'Aluminum and steel support stress analysis only (not fracture).' };
+const CAPAS = { enum: ['z', 'y', 'x'], description: 'Layer-stacking axis during printing. Default z (part as oriented in the file).' }, REFERENCIA = 'Reference part where zones are defined when mapping zones onto another revision.';
 const MEDIDAS = JSON.parse(readFileSync('calculo/parametros.json', 'utf8'));
 const HERRAMIENTAS = [
   { name: 'list_parts', description: 'List projects, versions, parts (paths and dimensions), animated assemblies, and preset tests in the 3D library. Start here to discover valid paths.', inputSchema: obj({ proyecto: { type: 'string', description: 'Filter by folder or project name.' } }), annotations: { readOnlyHint: true } },

@@ -10,16 +10,16 @@ Local 3D engineering workbench: parametric CAD modeling (`OpenSCAD`), FEA stress
 
 ## End-to-end stress test
 
-1. Find or upload a part: `list_parts`, `upload_part`, or `curl -T bracket.stl {WEB}/api/piezas/bracket.stl`.
-2. Inspect faces with `inspect_faces`: returns a surface point for every face.
+1. Find or upload a part: `list_parts`, `upload_part`, or `curl -T examples/shelf-bracket.stl {WEB}/api/piezas/shelf-bracket.stl`.
+2. Inspect faces with `inspect_faces`: returns up to 40 faces sorted by area with surface points.
 3. Run `simulate_stress` with fixed zones (`fijar`) and loads (`cargas`):
 
 ```json
 {
-  "pieza": "_piezas/soporte-1a2b3c4d.stl",
-  "fijar": [{"superficie": {"punto": [0, 12, 5]}}],
-  "cargas": [{"zona": {"superficie": {"punto": [40, 0, 8]}}, "fuerza": 50, "direccion": "-z"}],
-  "material": "PETG",
+  "pieza": "_piezas/shelf-bracket-5fb0b750.stl",
+  "fijar": [{"superficie": {"punto": [0, 12, 40]}}],
+  "cargas": [{"zona": {"superficie": {"punto": [75, 12, 80]}}, "fuerza": 147, "direccion": "-z"}],
+  "material": "PLA",
   "rotura": false
 }
 ```
@@ -37,7 +37,7 @@ Use `compare_parts` to compare revisions with shared zones, and `create_study` f
 4. `check_gcode`: audits an existing G-code file layer by layer.
 5. Poll `get_print` if still running.
 
-Before recommending print settings or diagnosing defects, read `{WEB}/gantry-print.md` (skill `gantry-print`). When the user provides a photo of a hand-drawn sketch or prototype drawing, follow `{WEB}/gantry-sketch.md` (skill `gantry-sketch`) to run the full sketch → `model_part` → `inspect_faces` → `simulate_stress` → `compare_parts` → `optimize_print` → `check_gcode` pipeline. Never deliver a G-code whose verdict is «Fallaría». Gantry never sends jobs to a physical printer automatically.
+Before recommending print settings or diagnosing defects, read `{WEB}/gantry-print.md` (skill `gantry-print`). When the user provides a photo of a hand-drawn sketch or prototype drawing, follow `{WEB}/gantry-sketch.md` (skill `gantry-sketch`) to run the full sketch → `model_part` → `inspect_faces` → `simulate_stress` → `compare_parts` → `optimize_print` → `check_gcode` pipeline. Never deliver a G-code whose verdict is `Fallaría` (would fail). Gantry never sends jobs to a physical printer automatically.
 
 ## Rules
 

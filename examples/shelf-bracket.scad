@@ -1,10 +1,10 @@
-// Soporte de pared para estante
-fondo = 90;      // vuelo del brazo
-alto = 80;       // altura de la placa
-ancho = 24;
-grosor = 5;
-nervio = 5;      // grosor del nervio diagonal
-tornillo = 4.4;
+// Wall-mounted shelf bracket
+fondo = 90;      // arm reach (mm)
+alto = 80;       // wall plate height (mm)
+ancho = 24;      // width (mm)
+grosor = 5;      // plate and arm thickness (mm)
+nervio = 5;      // diagonal rib thickness (mm)
+tornillo = 4.4;  // screw hole diameter (mm)
 $fn = 64;
 
 module placa() difference() {

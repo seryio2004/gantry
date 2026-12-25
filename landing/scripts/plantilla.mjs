@@ -22,8 +22,8 @@ function skillHtml(raw) {
   m.renderer.rules.table_open = () => '<div class="desliza"><table>';
   m.renderer.rules.table_close = () => '</table></div>';
   const cuerpo = raw.replace(/^---\n[\s\S]*?\n---\n/, '');
-  const titulo = '## Defectos en piezas ya impresas';
-  const corte = cuerpo.indexOf(titulo);
+  const titulo = ['## Defects on already-printed parts', '## Defectos en piezas ya impresas'].find(t => cuerpo.includes(t));
+  const corte = titulo ? cuerpo.indexOf(titulo) : -1;
   if (corte < 0) throw new Error('SKILL.md ya no tiene la tabla de defectos');
   const fin = cuerpo.indexOf('\n## ', corte + 5);
   const desde = cuerpo.slice(corte + titulo.length, fin < 0 ? undefined : fin);

@@ -5,39 +5,39 @@ description: Turn a photo of a hand-drawn sketch, blueprint, or rough prototype 
 
 # Gantry Sketch (`gantry-sketch`)
 
-Convierte la foto de un dibujo a mano o boceto de un prototipo en una pieza paramétrica ensayada, laminada y auditada usando todo el servidor MCP `gantry`.
+Turn a photo of a hand-drawn sketch or rough prototype drawing into a parametric, FEA-checked, sliced, and G-code-audited 3D part using the full `gantry` MCP pipeline.
 
-## 1. Leer el dibujo antes de escribir código
+## 1. Read the sketch before writing code
 
-Extrae de la foto todo lo que sea explícito y **pregunta solo por lo crítico que falte**:
+Extract every explicit detail from the photo and **ask only for missing critical constraints**:
 
-1. **Geometría y cotas:** largo, ancho, alto, espesores, diámetros de tornillos o ejes, radios y chaflanes. Si el dibujo no trae medidas, busca una referencia visible (regla, moneda, cuaderno cuadriculado de 5 mm) o pide solo las 2–3 cotas principales.
-2. **Función y entorno:** qué sujeta o empuja, dónde va atornillada/apoyada y si estará al sol, en coche o a más de 50 °C.
-3. **Impresora y material:** si no los indica, usa `list_printers` para confirmar el perfil (por defecto `Elegoo Neptune 4 Pro`, PLA).
+1. **Geometry and dimensions:** length, width, height, wall thicknesses, bolt/shaft diameters, fillets, and chamfers. If dimensions are missing, look for a visual scale reference (ruler, coin, 5 mm graph paper) or ask only for the 2–3 primary dimensions.
+2. **Function and environment:** what it holds or pushes against, where it mounts/rests, and whether it will see direct sun, a car interior, or > 50 °C.
+3. **Printer and material:** if unspecified, check `list_printers` to confirm the profile (defaults to `Elegoo Neptune 4 Pro`, PLA).
 
-## 2. Recorrido completo por el MCP `gantry`
+## 2. Full `gantry` MCP pipeline
 
-Ejecuta las fases en orden y **comprueba visualmente y con números cada salida** antes de pasar a la siguiente:
+Run each phase in order and **verify every output visually and numerically** before moving on:
 
-### Fase A — Modelar y contrastar con la foto
-1. Escribe el modelo paramétrico en **OpenSCAD** con todas las medidas clave como variables arriba del archivo (en mm, `$fn = 64`).
-2. Llama a `model_part` (`nombre`, `codigo`).
-3. **Autocomprobación visual obligatoria:** mira la imagen que devuelve `model_part` y compárala con la foto del usuario (proporciones, orientación de taladros, nervios, huecos) y verifica que devuelve `sólido cerrado`.
-4. Si algo no coincide con el boceto, ajusta sin reescribir usando `model_part` con `partir_de` y `parametros` (o corrigiendo el `.scad`).
+### Phase A — Model and verify against the photo
+1. Write a clean parametric **OpenSCAD** model with all key dimensions as top-level variables (in mm, `$fn = 64`).
+2. Call `model_part` (`nombre`, `codigo`).
+3. **Mandatory visual self-check:** inspect the rendered image returned by `model_part`, compare it directly against the user's sketch (proportions, hole positions, ribs, cutouts), and confirm the mesh is watertight (`sólido cerrado`).
+4. If anything deviates from the sketch, iterate cleanly using `model_part` with `partir_de` and `parametros` (or an updated `.scad`).
 
-### Fase B — Ensayar esfuerzos, rotura y holguras
-1. Llama a `inspect_faces` sobre la pieza generada para obtener los puntos de cara (`superficie`) de sujeción y carga.
-2. Si la pieza soporta carga, lanza `simulate_stress` (`pieza`, `fijar`, `cargas`, `material`, `capas`). Si hay que saber el límite estimado de fallo, añade un caso con `rotura: true` (o agrupa variantes con `create_study`).
-3. **Iteración de ingeniería:** si el margen de seguridad es insuficiente o la tensión se concentra en una esquina viva, **mejora la geometría antes que el relleno** (añade radio interior ≥ 2 mm, nervio o mayor espesor con `model_part`) y compara v1 frente a v2 con `compare_parts`.
-4. Si el boceto incluye varias piezas que encajan o se mueven, comprueba colisiones y rozamientos con `simulate_tolerances`.
+### Phase B — Run stress, fracture, and clearance checks
+1. Call `inspect_faces` on the generated part to obtain `superficie` face points for supports and loads.
+2. If the part carries a load, run `simulate_stress` (`pieza`, `fijar`, `cargas`, `material`, `capas`). To estimate peak failure load, add a run with `rotura: true` (or batch variants with `create_study`).
+3. **Engineering iteration:** if safety factor is low or stress concentrates at a sharp corner, **fix geometry before adding infill** (add an inner fillet ≥ 2 mm, a rib, or more wall thickness via `model_part`) and benchmark v1 vs v2 with `compare_parts`.
+4. If the sketch involves mating or moving parts, check collisions and clearances with `simulate_tolerances`.
 
-### Fase C — Elegir cómo imprimir y auditar el G-code
-1. Consulta la skill `gantry-print` (`/gantry-print.md`) para criterios de postura, paredes y defectos.
-2. Llama a `optimize_print` pasando `pieza`, `impresora`, `materiales` y —si hay carga— `fijar`, `cargas` y `seguridad_minima`. Si ya conoces postura y receta exacta, usa `slice_part`.
-3. Espera el resultado con `get_print` (o audita un archivo externo con `check_gcode`).
-4. **Regla dura:** si el veredicto es **«Fallaría»** (p. ej. plástico en el aire o voladizo sin apoyo), NO entregues ese G-code. Corrige orientación, añade soportes (`ajustes.soportes` con valor `"si"` o `"arbol"`) o añade un chaflán de 45° en el modelo y vuelve a laminar hasta obtener **«Lista»**.
+### Phase C — Slice and audit the G-code
+1. Follow `gantry-print` (`/gantry-print.md`) for orientation, walls, infill, and troubleshooting rules.
+2. Call `optimize_print` with `pieza`, `impresora`, `materiales`, and (if load-bearing) `fijar`, `cargas`, and `seguridad_minima`. If orientation and recipe are already fixed, call `slice_part`.
+3. Poll `get_print` until complete (or inspect an external file with `check_gcode`).
+4. **Hard rule:** if the verdict is **`Fallaría`** (would fail — e.g., mid-air extrusion or unsupported overhang), do NOT deliver that G-code. Change orientation, enable supports (`ajustes.soportes`: `"si"` or `"arbol"`), or add a 45° chamfer in the model and slice again until the verdict is **`Lista`**.
 
-En `slice_part`, pasa `arriba`, `giro` y `copias` en la raíz. Los soportes van dentro de `ajustes`, también en `optimize_print`. Usa la ruta que devuelva `upload_part` o `model_part`. Estos son los argumentos completos de `slice_part` para la escuadra del ejemplo con apoyos.
+In `slice_part`, pass `arriba`, `giro`, and `copias` at the top level. Support settings go inside `ajustes` (same for `optimize_print`). Use the library path returned by `upload_part` or `model_part`. Complete example for the sample shelf bracket with supports enabled:
 
 ```json
 {
@@ -50,14 +50,14 @@ En `slice_part`, pasa `arriba`, `giro` y `copias` en la raíz. Los soportes van 
 }
 ```
 
-Para comparar sin apoyos, cambia solo ese campo a `"ajustes": { "soportes": "no" }`. Si falla, usa el G-code únicamente para el diagnóstico.
+To compare without supports, change only that nested field to `"ajustes": { "soportes": "no" }`. If the audit fails, treat the G-code as diagnostic output only.
 
-## 3. Qué entregar al usuario
+## 3. What to deliver to the user
 
-Presenta un resumen conciso y verificable:
-- **Enlaces locales** de la pieza (`/?pieza=…`), del ensayo (`/?simulacion=…` o `/?estudio=…`) y de la impresión (`/impresion.html?id=…`).
-- **Resumen del modelo:** medidas finales, volumen y qué medidas se dedujeron o asumieron del boceto.
-- **Resultado mecánico:** tensión, desplazamiento, margen y aviso explícito de que es una **estimación** (pieza maciza corregida por relleno, sin fatiga ni impacto).
-- **Impresión verificada:** postura elegida, tiempo, gramos, coste, veredicto de la auditoría de G-code y enlace al `.gcode`.
+Give a concise, verifiable summary:
+- **Local web links** to the part (`/?pieza=…`), FEA/study (`/?simulacion=…` or `/?estudio=…`), and print job (`/impresion.html?id=…`).
+- **Model summary:** final dimensions, volume, and which dimensions were inferred or assumed from the sketch.
+- **Mechanical result:** peak stress, deflection, safety factor, and an explicit note that it is an **estimate** (solid part corrected for infill, excluding fatigue and impact).
+- **Verified print:** chosen orientation, print time, grams, cost, G-code audit verdict, and `.gcode` download link.
 
-No envíes nunca trabajos directamente a la impresora: descargar e imprimir lo decide la persona.
+Never send print jobs directly to a physical printer: downloading and printing is always a human decision.

@@ -3,15 +3,15 @@ import * as imp from './impresion.mjs';
 import { Invalida } from './simulaciones.mjs';
 
 const obj = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
-const IMPRESORA = { type: 'string', description: 'Printer model, e.g. «Elegoo Neptune 4 Pro» (default), «Bambu Lab A1», «Prusa MK4S». Search all 383 with list_printers.' };
-const BOQUILLA = { type: 'string', description: 'Diámetro en mm; por defecto 0.4.' };
-const ARRIBA = { enum: ['z', '-z', 'x', '-x', 'y', '-y'], description: 'Qué eje de la pieza queda hacia arriba en la cama. Por defecto z: tal como está en el archivo. Decide en qué dirección se apilan las capas, que es por donde menos aguanta.' };
+const IMPRESORA = { type: 'string', description: 'Printer model, e.g. "Elegoo Neptune 4 Pro" (default), "Bambu Lab A1", "Prusa MK4S". Search all 383 with list_printers.' };
+const BOQUILLA = { type: 'string', description: 'Nozzle diameter in mm; default 0.4.' };
+const ARRIBA = { enum: ['z', '-z', 'x', '-x', 'y', '-y'], description: 'Which part axis points up on the build plate (default z). Sets the layer-stacking direction, which is the weakest load axis.' };
 const AJUSTES = {
-  type: 'object', additionalProperties: false, description: 'Cambios sobre la receta. Lo que no pongas sale de ella o del perfil del fabricante.',
+  type: 'object', additionalProperties: false, description: 'Overrides on top of the recipe and factory printer profile.',
   properties: {
-    capa: { type: 'number', description: 'Altura de capa, mm.' }, paredes: { type: 'integer', description: 'Perímetros. Refuerza más que el relleno.' }, relleno: { type: 'number', description: 'Porcentaje.' },
-    patron: { enum: ['gyroid', 'grid', 'cubic', 'honeycomb', 'rectilinear', 'lightning', 'triangles', 'adaptivecubic', 'concentric'] }, capas_solidas: { type: 'integer', description: 'Capas macizas arriba y abajo.' }, soportes: { enum: ['auto', 'si', 'arbol', 'no'] },
-    borde: { type: 'number', description: 'Anchura del brim en mm; 0 lo quita.' }, velocidad: { type: 'number', description: 'Porcentaje respecto al perfil, de 20 a 150.' }, temperatura: { type: 'number', description: 'Boquilla, °C.' }, cama: { type: 'number', description: 'Cama, °C.' },
+    capa: { type: 'number', description: 'Layer height in mm.' }, paredes: { type: 'integer', description: 'Wall loops (perimeters). Strengthens more than infill.' }, relleno: { type: 'number', description: 'Infill percentage.' },
+    patron: { enum: ['gyroid', 'grid', 'cubic', 'honeycomb', 'rectilinear', 'lightning', 'triangles', 'adaptivecubic', 'concentric'] }, capas_solidas: { type: 'integer', description: 'Top and bottom solid layers.' }, soportes: { enum: ['auto', 'si', 'arbol', 'no'], description: 'Supports: auto, si, arbol (tree), or no.' },
+    borde: { type: 'number', description: 'Brim width in mm; 0 disables it.' }, velocidad: { type: 'number', description: 'Speed percentage relative to profile (20–150).' }, temperatura: { type: 'number', description: 'Nozzle temperature, °C.' }, cama: { type: 'number', description: 'Bed temperature, °C.' },
   },
 };
 const RECETA = { enum: ['equilibrada', 'rapida', 'economica', 'fuerte', 'fina'] };

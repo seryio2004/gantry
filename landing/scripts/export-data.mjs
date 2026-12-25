@@ -11,7 +11,10 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const datos = JSON.parse(fs.readFileSync(path.join(ROOT, 'trailer/public/datos/datos.json'), 'utf8'));
 const val = JSON.parse(fs.readFileSync(path.join(ROOT, 'calculo/validacion.json'), 'utf8'));
-const scad = fs.readFileSync('/srv/storage/3d/_piezas/soporte-de-estante-4b6b4d1b.scad', 'utf8');
+const scadPath = fs.existsSync('/srv/storage/3d/_piezas/soporte-de-estante-4b6b4d1b.scad')
+  ? '/srv/storage/3d/_piezas/soporte-de-estante-4b6b4d1b.scad'
+  : path.join(ROOT, 'examples/shelf-bracket.scad');
+const scad = fs.readFileSync(scadPath, 'utf8');
 const skillMd = fs.readFileSync(path.join(ROOT, 'skills/gantry-print/SKILL.md'), 'utf8');
 
 // 1. Extraer las 22 herramientas MCP directamente de mcp.mjs (tools/list)
@@ -91,18 +94,21 @@ const bboxM = exportGcode('malo', datos.malo);
 }
 
 // 4. Parsear SKILL.md real
-function parseMdTable(heading) {
-  const rx = new RegExp(`## ${heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\n([\\s\\S]*?)(?=\\n## |$)`);
-  const m = skillMd.match(rx);
-  if (!m) return [];
-  return m[1]
-    .split('\n')
-    .filter(l => l.startsWith('|') && !l.startsWith('|---') && !l.startsWith('| Aviso') && !l.startsWith('| Defecto'))
-    .map(l => l.replace(/^\||\|$/g, '').split('|').map(c => c.trim()))
-    .filter(r => r.length >= 2);
+function parseMdTable(...headings) {
+  for (const heading of headings) {
+    const rx = new RegExp(`## ${heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\n([\\s\\S]*?)(?=\\n## |$)`);
+    const m = skillMd.match(rx);
+    if (!m) continue;
+    return m[1]
+      .split('\n')
+      .filter(l => l.startsWith('|') && !l.startsWith('|---') && !/^\| (Aviso|Defecto|Warning|Defect)\b/.test(l))
+      .map(l => l.replace(/^\||\|$/g, '').split('|').map(c => c.trim()))
+      .filter(r => r.length >= 2);
+  }
+  return [];
 }
 
-const rulesMatch = skillMd.match(/## Lo que más cambia el resultado, por orden\n([\s\S]*?)(?=\n## |$)/);
+const rulesMatch = skillMd.match(/## (?:What affects the outcome most, in order|Lo que más cambia el resultado, por orden)\n([\s\S]*?)(?=\n## |$)/);
 const skillRules = (rulesMatch ? rulesMatch[1].split('\n') : [])
   .map(l => l.trim())
   .filter(l => /^\d+\./.test(l))
@@ -203,8 +209,8 @@ const dossier = {
   },
   skill: {
     reglas: skillRules,
-    avisos: parseMdTable('Avisos de la prueba'),
-    defectos: parseMdTable('Defectos en piezas ya impresas'),
+    avisos: parseMdTable('G-code audit warnings', 'Avisos de la prueba'),
+    defectos: parseMdTable('Defects on already-printed parts', 'Defectos en piezas ya impresas'),
     raw: skillMd,
   },
   validacion: {

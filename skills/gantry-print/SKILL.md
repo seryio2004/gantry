@@ -5,38 +5,38 @@ description: Decide how to 3D-print a part, turn a photo of a sketch/prototype i
 
 # Gantry Print (`gantry-print`)
 
-El laminador, los ensayos y la prueba del G-code son herramientas del servidor MCP `gantry`. Úsalas en lugar de aconsejar de memoria: cada consejo de aquí se puede comprobar en segundos.
+The slicer, FEA solvers, and G-code inspector are exposed as tools on the `gantry` MCP server. Call them instead of guessing from memory — every recommendation below can be verified in seconds.
 
-## Antes de laminar
+## Before slicing
 
-Averigua tres cosas, y pregunta solo por la que no puedas deducir:
+Clarify three things, and only ask for what you cannot infer:
 
-1. **Para qué es.** Decorativa, que encaje con otra, o que soporte carga. Decide casi todo lo demás.
-2. **Qué fuerza aguanta y por dónde se sujeta**, si soporta carga. En kilos vale: 1 kg son unos 10 N.
-3. **Dónde va a estar.** Sol, coche o más de 50 °C descartan el PLA.
+1. **Purpose.** Decorative, mating/clearance fit, or load-bearing. This drives almost every other setting.
+2. **Load and mounting**, if load-bearing. Kilograms are fine (`1 kg ≈ 10 N`).
+3. **Environment.** Sunlight, inside a car, or temperatures above 50 °C rule out PLA.
 
-## El camino
+## Workflow
 
-1. **Pieza (o foto de un dibujo).** `list_parts` si ya existe, `upload_part` si es un archivo, `model_part` si hay que crearla. Si el usuario manda una foto de un boceto a mano, sigue también la skill `gantry-sketch` (`/gantry-sketch.md`): extrae cotas, modela con variables arriba en OpenSCAD, comprueba la imagen devuelta frente al dibujo y itera antes de ensayar.
-2. **Con carga:** `inspect_faces`, y después `optimize_print` con `fijar`, `cargas` y `seguridad_minima`. **Sin carga:** `optimize_print` solo con `objetivo`.
-3. **Si ninguna opción cumple,** cambia la geometría antes que el relleno. Mira la zona más cargada con `simulate_stress` y añade ahí grosor, un nervio o un radio. Vuelve al paso 2.
-4. **Si encaja con otra pieza,** `simulate_tolerances` con el montaje.
-5. **Lee la prueba del G-code.** Con «Fallaría» no entregues el archivo: arréglalo con la tabla de abajo y lamina otra vez.
-6. **Entrega** el enlace, el tiempo, los gramos, el coste, por qué esa postura y los avisos. Di que la resistencia es una estimación.
+1. **Part (or sketch photo).** Use `list_parts` if it already exists, `upload_part` for an STL/OBJ file, or `model_part` to generate it in OpenSCAD. If the user sends a photo of a hand-drawn sketch, also follow `gantry-sketch` (`/gantry-sketch.md`): extract dimensions, put key parameters at the top of the `.scad` file, compare the rendered preview against the photo, and iterate before running simulations.
+2. **Load-bearing parts:** call `inspect_faces`, then `optimize_print` with `fijar`, `cargas`, and `seguridad_minima`. **Non-structural parts:** call `optimize_print` with `objetivo`.
+3. **If no candidate passes**, improve geometry before increasing infill. Inspect peak stress with `simulate_stress`, add thickness, a rib, or an inner fillet, and return to step 2.
+4. **If it mates with another part**, run `simulate_tolerances` on the assembly.
+5. **Read the G-code audit.** Never deliver a file whose verdict is `Fallaría` (would fail) — fix it using the table below and slice again.
+6. **Report** the web link, print time, grams, cost, why that orientation was chosen, and any warnings. State explicitly that mechanical strength is an estimate.
 
-No mandes nada a la impresora: descargar e imprimir lo decide la persona.
+Never send jobs directly to a physical printer: downloading and printing is always a human decision.
 
-## Lo que más cambia el resultado, por orden
+## What affects the outcome most, in order
 
-1. **La postura.** Entre capas aguanta casi la mitad que dentro de una capa. La fuerza tiene que ir a lo largo de las capas, no separándolas. Un gancho se imprime tumbado.
-2. **La forma.** Un radio en una esquina interior reduce la tensión más que cualquier ajuste del laminador.
-3. **Las paredes.** De 3 a 6 paredes refuerza más que subir el relleno del 15 al 50 %, porque al doblarse trabaja la parte de fuera.
-4. **El material.** El PETG es menos rígido que el PLA y cede antes de partir. ABS y ASA aguantan más calor, pero se alabean sin cámara cerrada.
-5. **El relleno.** Pasado el 40 % suma sobre todo tiempo y plástico.
+1. **Orientation.** Interlayer strength is roughly half of in-plane strength. Load should run along the layers, not pull them apart. Print a hook lying flat on its side.
+2. **Geometry.** An inner fillet on a sharp corner lowers peak stress more than any slicer setting.
+3. **Walls (perimeters).** Going from 3 to 6 walls adds more bending strength than raising infill from 15% to 50%, because outer skins carry bending loads.
+4. **Material.** PETG is less stiff than PLA and yields more before snapping. ABS and ASA handle heat better, but warp without an enclosure.
+5. **Infill.** Beyond 40%, extra infill mostly adds print time and filament cost.
 
-## Argumentos de `slice_part`
+## `slice_part` arguments
 
-En `slice_part`, pasa `arriba`, `giro` y `copias` en la raíz. Los soportes van dentro de `ajustes`, también en `optimize_print`. Usa la ruta que devuelva `upload_part` o `model_part`. Estos son los argumentos completos de `slice_part` para la escuadra del ejemplo con apoyos.
+In `slice_part`, pass `arriba`, `giro`, and `copias` at the top level. Support settings go inside `ajustes` (same for `optimize_print`). Use the library path returned by `upload_part` or `model_part`. Complete example for the sample shelf bracket with supports enabled:
 
 ```json
 {
@@ -49,37 +49,37 @@ En `slice_part`, pasa `arriba`, `giro` y `copias` en la raíz. Los soportes van 
 }
 ```
 
-Para comparar sin apoyos, cambia solo ese campo a `"ajustes": { "soportes": "no" }`. Si falla, usa el G-code únicamente para el diagnóstico.
+To compare without supports, change only that nested field to `"ajustes": { "soportes": "no" }`. If the audit returns `Fallaría`, treat the G-code as diagnostic output only.
 
-## Avisos de la prueba
+## G-code audit warnings
 
-| Aviso | Qué hacer, en este orden |
+| Warning | What to do, in order |
 |---|---|
-| Zona en el aire | Prueba otra postura y luego activa `ajustes.soportes` con `"si"` o `"arbol"` si afecta a una cara visible |
-| Voladizo | Si está sujeto por los dos lados es un puente y hasta unos 20 mm suele salir. Si cuelga, soportes o un chaflán de 45° en el modelo |
-| Poco agarre o vuelco | `ajustes.borde: 5`; tumbarla; ensanchar la base |
-| Caudal excesivo | `ajustes.velocidad: 80`, o una capa más fina |
-| Capa que dura poco | `copias: 2`, o bajar la velocidad |
-| Cama fría | Fija `ajustes.cama`: PLA 60, PETG 70–80, ABS y ASA 90–100 |
-| No cabe | Girar 45° con `giro`; partirla y unirla con tornillos |
+| Mid-air extrusion (`Zona en el aire`) | Try another orientation first, then enable `ajustes.soportes` with `"si"` or `"arbol"` on visible surfaces |
+| Overhang (`Voladizo`) | Supported on both ends is a bridge and usually prints up to ~20 mm; cantilevered overhangs need supports or a 45° chamfer in the model |
+| Low bed contact / tipping (`Poco agarre o vuelco`) | Set `ajustes.borde: 5`; lay the part down; widen the base |
+| Excessive flow (`Caudal excesivo`) | Set `ajustes.velocidad: 80` or use a thinner layer height |
+| Very short layer time (`Capa que dura poco`) | Set `copias: 2` or lower print speed |
+| Cold bed (`Cama fría`) | Set `ajustes.cama`: PLA 60, PETG 70–80, ABS/ASA 90–100 |
+| Does not fit bed (`No cabe`) | Rotate 45° with `giro`, or split the part and fasten with screws |
 
-## Defectos en piezas ya impresas
+## Defects on already-printed parts
 
-Pide una foto o una descripción, el material y los ajustes. Cambia **una cosa cada vez**, y prueba con una pieza pequeña.
+Ask for a photo or description, the filament material, and the print settings. Change **one variable at a time** and verify on a small test piece.
 
-| Defecto | Causa más probable | Primera prueba |
+| Defect | Most likely cause | First test |
 |---|---|---|
-| Hilos entre partes | Filamento húmedo o boquilla muy caliente | Secar el filamento; `ajustes.temperatura` −10 |
-| Capas que se separan | Frío, corriente de aire o demasiado ventilador | `ajustes.temperatura` +10; tapar la impresora |
-| Esquinas levantadas | Se contrae al enfriar | `ajustes.borde: 8`; limpiar la cama con alcohol |
-| Falta material a rachas | Caudal alto o boquilla sucia | `ajustes.velocidad: 70`; limpiar la boquilla |
-| Primera capa que no pega | Altura de boquilla | Volver a nivelar antes de tocar el laminador |
-| Base más ancha que el resto | Boquilla muy cerca de la cama | Subirla un poco |
-| No encaja | La holgura del modelo no cuenta con la impresora | 0,2 mm por lado para deslizar, 0,1 para apretar; `simulate_tolerances` |
-| Se rompe limpia y plana | Partió entre capas | Otra postura, con `optimize_print` y la carga real |
-| Se rompe en una esquina | Tensión concentrada | Radio de 2 mm o más |
-| Anillos cerca de los bordes | Vibración | `ajustes.velocidad: 70`; tensar las correas |
+| Stringing | Wet filament or nozzle too hot | Dry filament; `ajustes.temperatura` −10 |
+| Layer delamination | Cold ambient air, draft, or too much cooling | `ajustes.temperatura` +10; shield or enclose printer |
+| Warped corners | Thermal contraction while cooling | `ajustes.borde: 8`; clean build plate with IPA |
+| Intermittent under-extrusion | Flow too high or partial nozzle clog | `ajustes.velocidad: 70`; clean nozzle |
+| First layer not sticking | Z-offset / nozzle height | Re-level bed before tweaking slicer settings |
+| Elephant's foot (wide base) | Nozzle too close to the bed | Raise Z-offset slightly |
+| Parts do not fit | Model clearance ignores printer expansion | 0.2 mm per side for sliding fit, 0.1 mm for snug fit; `simulate_tolerances` |
+| Clean flat break | Interlayer fracture | Change orientation using `optimize_print` with the real load |
+| Break at a corner | Stress concentration | Add a fillet radius ≥ 2 mm |
+| Ringing / ghosting near edges | Frame vibration | `ajustes.velocidad: 70`; tension belts |
 
-## Hasta dónde llega
+## Scope and limits
 
-La prueba comprueba geometría, caudal y temperaturas. No ve alabeo, humedad, una cama mal nivelada ni una boquilla gastada. El ensayo supone la pieza maciza y corrige después por el plástico que lleva: sirve para elegir entre opciones, no para certificar. Si un fallo puede hacer daño a alguien, dilo y recomienda probar una pieza real con más carga de la prevista.
+The G-code check inspects geometry, volumetric flow, and temperatures. It cannot detect wet filament, warping, a poorly leveled bed, or a worn nozzle. Mechanical simulation assumes a solid part and scales for infill — use it to compare options, not to certify safety-critical hardware. If a failure could injure someone, state that clearly and recommend destructive testing beyond the expected load.
