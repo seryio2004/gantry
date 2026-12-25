@@ -1,337 +1,528 @@
-import { iniciarVisor } from './visor.js';
+import { crearVisorGcode } from './visor-gcode.js';
+import { crearVisorScatter } from './visor-scatter.js';
+import { crearCurva } from './visor-curva.js';
+import { BANDAS_FEA, bandaDe } from './bandas.js';
+import { es } from './lienzo.js';
 
-const CONFIG = {
-  githubUrl: 'https://github.com/seryio2004/gantry',
-  githubLabel: 'github.com/seryio2004/gantry',
-};
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const pulsar = (botones, cual) => botones.forEach(b => b.setAttribute('aria-pressed', String(cual(b))));
+const G = 9.81;
 
-const POS_LABEL = {
-  y: 'TUMBADA (Y)',
-  '-y': 'TUMBADA (-Y)',
-  z: 'DE PIE (Z)',
-  '-z': 'BOCA ABAJO (-Z)',
-  x: 'VERTICAL (X)',
-  '-x': 'VERTICAL (-X)',
-};
+const paneles = Object.fromEntries($$('.panel').map(p => [p.dataset.panel, p]));
+const ancho = matchMedia('(min-width: 960px)');
+const indice = $('.indice');
+const enlaceGcode = $('nav a[href="#probar_gcode"]', indice);
 
-const PHASE_LABELS = [
-  'FASE 1/4 · PLACA DE PARED (5 MM)',
-  'FASE 2/4 · BRAZO EN VOLADIZO (90 MM)',
-  'FASE 3/4 · NERVIO ESTRUCTURAL LATERAL',
-  'FASE 4/4 · TALADROS Y SÓLIDO CERRADO',
-];
+/* Estado de cada panel: cargando, error con enlace al archivo, o nada. */
+function estado(panel) {
+  const p = $('.estado', paneles[panel]);
+  return {
+    onLoading(texto) {
+      if (texto === undefined) return;
+      p.hidden = !texto;
+      p.textContent = texto || '';
+    },
+    onError(texto, archivo) {
+      p.hidden = false;
+      p.textContent = `${texto} `;
+      if (archivo) p.append(Object.assign(document.createElement('a'), { href: archivo, textContent: archivo.split('/').pop() }));
+    },
+  };
+}
 
-const SNIPPETS = {
-  docker: `git clone ${CONFIG.githubUrl}.git
-cd gantry
-docker compose up -d --build
+/* ---------- Qué panel se ve ---------- */
+// En ancho, los paneles comparten el visor y se ve uno. En estrecho, cada uno va dentro de su parte.
+let activo = 'gcode';
+let antesDelTrailer = null;
+const iniciar = {};
+const iniciado = {};
 
-# Visor web, API y MCP: http://127.0.0.1:8094
-# Laminador (ElegooSlicer + OpenSCAD): red interna sin salida a internet`,
+function encender(nombre) {
+  if (iniciado[nombre] || !iniciar[nombre]) return;
+  iniciado[nombre] = true;
+  iniciar[nombre]();
+}
 
-  mcp: `{
-  "mcpServers": {
-    "gantry": {
-      "type": "http",
-      "url": "http://127.0.0.1:8094/mcp"
-    }
+function mostrar(nombre) {
+  activo = nombre;
+  if (ancho.matches) {
+    for (const [k, p] of Object.entries(paneles)) p.hidden = k !== nombre;
+    encender(nombre);
+  } else {
+    for (const [k, p] of Object.entries(paneles)) p.hidden = k === 'trailer' ? nombre !== 'trailer' : k === 'gcode' && nombre === 'trailer';
   }
+  pulsar($$('[data-ir]'), b => b.dataset.ir === nombre);
 }
 
-// Secuencia habitual del agente:
-// 1. modelar_pieza({ nombre, codigo })
-// 2. simular_esfuerzo({ pieza, fijar, cargas, material })
-// 3. optimizar_impresion({ pieza, fijar, cargas, seguridad_minima })
-// 4. probar_gcode({ id })`,
+function colocar() {
+  for (const [k, p] of Object.entries(paneles)) {
+    const sitio = ancho.matches ? $('#paneles') : $(`[data-hueco="${k === 'trailer' ? 'gcode' : k}"]`);
+    if (p.parentElement !== sitio) sitio.append(p);
+  }
+  // En estrecho, junto al dibujo solo quedan el resultado y el selector; los mandos de capa van debajo, con su gráfico.
+  const capas = $('#g-capas');
+  if (ancho.matches) {
+    $('#g-mandos').prepend($('#g-lectura'));
+    $('#g-mandos').append(capas);
+  } else {
+    capas.prepend($('#g-lectura'));
+    $('#g-leyenda').after(capas);
+  }
+  enlaceGcode.hash = ancho.matches ? '#probar_gcode' : '#gcode';
+  indice.open = ancho.matches;
+  mostrar(activo);
+}
 
-  skill: `# Skill imprimir-mejor
-# Servida en http://127.0.0.1:8094/imprimir-mejor.md
+const cerca = new IntersectionObserver(es => {
+  for (const e of es) if (e.isIntersecting && !ancho.matches) encender($('.panel', e.target)?.dataset.panel);
+}, { rootMargin: '300px 0px' });
+$$('.hueco').forEach(h => cerca.observe(h));
 
-Criterios que consulta el agente antes de fijar parámetros o corregir defectos:
-- Selección de material (PLA, PETG, ABS, ASA, TPU) según carga y temperatura
-- Orientación de capas respecto a la dirección del esfuerzo
-- Balance entre número de paredes y relleno
-- Diagnóstico de voladizos, hilos, alabeo y delaminación`,
+$$('[data-ir]').forEach(b => b.addEventListener('click', () => {
+  cerrarVideo();
+  mostrar(b.dataset.ir);
+}));
 
-  cli: `curl -T soporte.stl http://127.0.0.1:8094/api/piezas/soporte.stl
+/* La parte que se lee decide el panel y marca su enlace en la barra. */
+const partes = $$('main section[id]');
+const enlaces = $$('.barra nav a').map(a => [a, a.hash.slice(1)]);
+let leyendo = '';
+function mirar() {
+  const y = innerHeight * 0.4;
+  const parte = partes.filter(s => s.getBoundingClientRect().top <= y).pop() || partes[0];
+  if (parte.id === leyendo) return;
+  leyendo = parte.id;
+  for (const [a, id] of enlaces) {
+    if (id === leyendo) a.setAttribute('aria-current', 'true');
+    else a.removeAttribute('aria-current');
+  }
+  if (ancho.matches && parte.dataset.panelDe && activo !== 'trailer') mostrar(parte.dataset.panelDe);
+}
+let pedido = 0;
+addEventListener('scroll', () => { pedido ||= requestAnimationFrame(() => { pedido = 0; mirar(); }); }, { passive: true });
 
-curl -X POST "http://127.0.0.1:8094/api/simulaciones?esperar=1" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "tipo": "esfuerzo",
-    "pieza": "_piezas/soporte.stl",
-    "material": "PLA",
-    "fijar": [{"superficie": {"punto": [0, 12, 40]}}],
-    "cargas": [{"zona": {"superficie": {"punto": [75, 12, 80]}}, "fuerza": 147, "direccion": "-z"}]
-  }'`,
-};
+indice.addEventListener('click', e => { if (e.target.closest('a') && !ancho.matches) indice.open = false; });
 
-const es = (v, d = 1) =>
-  Number(v).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
-
-const dur = s => {
-  const m = Math.round(s / 60);
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
-};
-
-// Sincronizar enlaces a GitHub desde CONFIG
-document.querySelectorAll('[data-github]').forEach(el => {
-  el.setAttribute('href', CONFIG.githubUrl);
+// Salto de teclado: al selector de paneles en ancho, y a los mandos del G-code en estrecho.
+$('.salto').addEventListener('click', e => {
+  e.preventDefault();
+  if (!ancho.matches) paneles.gcode.scrollIntoView();
+  $(ancho.matches ? '.selector [aria-pressed="true"]' : '.panel[data-panel="gcode"] [data-pon][aria-pressed="true"]')?.focus();
 });
-const urlText = document.getElementById('github-url-text');
-if (urlText) urlText.textContent = CONFIG.githubLabel;
 
-// Hoja activa al desplazar
-const sheetLabel = document.getElementById('sheet-label');
-const sheets = [...document.querySelectorAll('[data-sheet]')];
-if ('IntersectionObserver' in window && sheetLabel) {
-  const io = new IntersectionObserver(
-    entries => {
-      const visible = entries.filter(e => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (visible) sheetLabel.textContent = visible.target.dataset.sheet;
-    },
-    { threshold: [0.25, 0.5, 0.75] },
-  );
-  sheets.forEach(s => io.observe(s));
+/* ---------- Tráiler ---------- */
+const video = $('#v-video');
+function cerrarVideo() {
+  if (activo !== 'trailer') return;
+  video.pause();
+  mostrar(antesDelTrailer || 'gcode');
 }
+$('[data-trailer]').addEventListener('click', e => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  if (!video.src) video.src = e.currentTarget.href;
+  if (activo !== 'trailer') antesDelTrailer = ancho.matches ? activo : 'gcode';
+  mostrar('trailer');
+  if (!ancho.matches) paneles.trailer.scrollIntoView({ block: 'nearest' });
+  video.focus({ preventScroll: true });
+  video.play().catch(() => {});
+});
+$('#v-cerrar').addEventListener('click', () => {
+  cerrarVideo();
+  $('[data-trailer]').focus({ preventScroll: true });
+});
 
-// Visor 3D interactivo
-const hudMode = document.getElementById('hud-mode');
-const hudMpa = document.getElementById('hud-mpa');
-const hudSafety = document.getElementById('hud-safety');
-const stageAlert = document.getElementById('stage-alert');
-const stageLegend = document.getElementById('stage-legend');
-const loadControl = document.getElementById('load-control');
-const phaseControl = document.getElementById('phase-control');
-const loadSlider = document.getElementById('load-slider');
-const loadKgText = document.getElementById('load-kg');
-const phaseName = document.getElementById('phase-name');
-
-const MODE_NAMES = {
-  fea: 'TENSIÓN FEA · CALCULIX',
-  solido: 'SÓLIDO · TRAMADO BAYER',
-  plano: 'PLANO TÉCNICO · CONTORNO',
-  fases: 'CONSTRUCCIÓN · OPENSCAD',
-};
-
-let visor = null;
-async function bootVisor() {
-  visor = await iniciarVisor(
-    document.getElementById('visor-canvas'),
-    document.getElementById('stage-wrap'),
-    {
-      onState({ mode, phase, loadKg, mpa, broken }) {
-        hudMode.textContent = MODE_NAMES[mode];
-        stageLegend.hidden = mode !== 'fea';
-        loadControl.hidden = mode !== 'fea';
-        phaseControl.hidden = mode !== 'fases';
-        stageAlert.hidden = !broken;
-
-        if (mode === 'fea') {
-          hudMpa.textContent = es(mpa, 1);
-          const factor = mpa > 0.05 ? 50 / mpa : 99;
-          hudSafety.textContent = broken
-            ? 'SUPERA EL LÍMITE ESTIMADO DE ROTURA'
-            : loadKg === 0
-              ? 'REPOSO · 0 N'
-              : `FACTOR ×${es(Math.min(factor, 99), 1)} · PLA 50 MPa`;
-        } else if (mode === 'fases') {
-          hudMpa.textContent = `0${phase + 1}`;
-          hudSafety.textContent = PHASE_LABELS[phase];
-        } else {
-          hudMpa.textContent = '28,6';
-          hudSafety.textContent = 'CM³ · SÓLIDO CERRADO';
-        }
-      },
-    },
-  );
-}
-bootVisor().catch(console.error);
-
-function fijarCarga(kg) {
-  loadSlider.value = String(kg);
-  loadKgText.textContent = `${kg} kg (${Math.round(kg * 9.81)} N)`;
-  visor?.setLoad(kg);
-}
-
-document.querySelectorAll('.mode-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.mode-btn').forEach(b => {
-      b.classList.toggle('is-active', b === btn);
-      b.setAttribute('aria-selected', String(b === btn));
-    });
-    visor?.setMode(btn.dataset.mode);
+/* ---------- Copiar ---------- */
+let dossier = null;
+$$('[data-copiar]').forEach(b => {
+  const texto = b.textContent;
+  let reloj;
+  b.addEventListener('click', async () => {
+    const que = b.dataset.copiar;
+    const t = que === 'skill' ? dossier?.skill.raw : que === 'scad' ? dossier?.pieza.scad : $(`#${que}`).textContent;
+    let dice = 'Copiado';
+    try {
+      if (!t) throw new Error('sin datos');
+      await navigator.clipboard.writeText(t);
+    } catch {
+      dice = 'No se ha podido copiar';
+    }
+    b.textContent = dice;
+    clearTimeout(reloj);
+    reloj = setTimeout(() => { b.textContent = texto; }, 2000);
   });
 });
 
-loadSlider?.addEventListener('input', () => fijarCarga(Number(loadSlider.value)));
+/* ---------- Filtros ---------- */
+const plano = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const coincide = (texto, q) => plano(q).split(/\s+/).filter(Boolean).every(t => texto.includes(t));
 
-document.querySelectorAll('.tick-btn').forEach(btn => {
-  btn.addEventListener('click', () => fijarCarga(Number(btn.dataset.kg)));
-});
-
-document.querySelectorAll('.phase-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const idx = Number(btn.dataset.phase);
-    document.querySelectorAll('.phase-btn').forEach(b => b.classList.toggle('is-active', b === btn));
-    phaseName.textContent = PHASE_LABELS[idx];
-    visor?.setPhase(idx);
-  });
-});
-
-// Pestañas de código y copia
-const codeEl = document.getElementById('code-content');
-const copyBtn = document.getElementById('copy-code');
-let currentTab = 'docker';
-
-function renderTab(tab) {
-  currentTab = tab;
-  codeEl.textContent = SNIPPETS[tab];
-  document.querySelectorAll('.code-tab').forEach(b => b.classList.toggle('is-active', b.dataset.tab === tab));
-}
-renderTab('docker');
-
-document.querySelectorAll('.code-tab').forEach(btn => {
-  btn.addEventListener('click', () => renderTab(btn.dataset.tab));
-});
-
-copyBtn?.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(SNIPPETS[currentTab]);
-    copyBtn.textContent = 'COPIADO';
-    setTimeout(() => { copyBtn.textContent = 'COPIAR'; }, 1400);
-  } catch {
-    copyBtn.textContent = 'ERROR';
+const defectos = $$('#tabla-defectos tbody tr');
+$('#f-defectos').addEventListener('input', e => {
+  let n = 0;
+  for (const f of defectos) {
+    f.hidden = !coincide(f.dataset.buscar, e.target.value);
+    n += !f.hidden;
   }
+  $('#f-defectos-n').textContent = e.target.value.trim() ? `${n} de ${defectos.length}` : '';
 });
 
-// Datos reales de Gantry
-async function bootDatos() {
-  const data = await (await fetch('./datos/gantry.json')).json();
-
-  document.getElementById('kpi-validacion').textContent =
-    `${data.validacion.superadas} / ${data.validacion.total} pruebas (CalculiX ${data.validacion.motores.CalculiX} · Akantu ${data.validacion.motores.Akantu})`;
-  document.getElementById('kpi-impresoras').textContent = String(data.impresoras_total);
-  document.getElementById('printers-count').textContent = String(data.impresoras_total);
-
-  // Buscador de las 383 impresoras
-  const allPrinters = data.impresoras || [];
-  const printerQuery = document.getElementById('printer-query');
-  const printerMatches = document.getElementById('printer-matches');
-  const printerList = document.getElementById('printer-list');
-
-  function renderPrinters(q = '') {
-    const term = q.trim().toLowerCase();
-    const filtered = term
-      ? allPrinters.filter(p => p.toLowerCase().includes(term))
-      : ['Elegoo Neptune 4 Pro', ...allPrinters.filter(p => p !== 'Elegoo Neptune 4 Pro')];
-
-    const shown = filtered.slice(0, 24);
-    printerMatches.textContent = term
-      ? `${filtered.length} de ${allPrinters.length}`
-      : `24 de ${allPrinters.length} · escribe para filtrar`;
-
-    if (!shown.length) {
-      printerList.innerHTML = `<div class="printer-empty">Sin coincidencias para «${q.replace(/[<>&"]/g, '')}».</div>`;
-      return;
+const marcas = $$('#lista-impresoras section').map(s => ({ s, n: $('h3 span', s), items: $$('li', s).map(li => ({ li, t: plano(li.textContent) })) }));
+const totalImpresoras = marcas.reduce((a, m) => a + m.items.length, 0);
+$('#f-impresoras').addEventListener('input', e => {
+  let total = 0;
+  for (const m of marcas) {
+    let n = 0;
+    for (const { li, t } of m.items) {
+      li.hidden = !coincide(t, e.target.value);
+      n += !li.hidden;
     }
-
-    printerList.innerHTML = shown
-      .map(p => `<div class="printer-item ${p === 'Elegoo Neptune 4 Pro' ? 'is-hi' : ''}" title="${p}">${p}</div>`)
-      .join('');
+    m.s.hidden = !n;
+    m.n.textContent = n;
+    total += n;
   }
+  $('#f-impresoras-n').textContent = `${total} de ${totalImpresoras}`;
+});
 
-  printerQuery?.addEventListener('input', () => renderPrinters(printerQuery.value));
-  renderPrinters();
+/* ---------- Paneles que dependen de los datos ---------- */
+/* El estado va en la consulta (?capa=49&soportes=si&fila=14) y no en el ancla, así que recargar en #mcp también lo conserva. */
+const PENDIENTE = 200;
+const url = {
+  reloj: 0,
+  cambios: {},
+  leer() {
+    const p = new URLSearchParams(location.search);
+    return {
+      capa: Number(p.get('capa')) || 49,
+      variante: p.get('soportes') === 'si' ? 'con_soportes' : 'sin_soportes',
+      aislar: p.get('aislar') === 'si',
+      fila: Number(p.get('fila')) || 1,
+      orden: p.get('orden') || 'id',
+    };
+  },
+  // Un valor null quita la clave. Se reemplaza la entrada actual, agrupando los cambios seguidos de un arrastre.
+  guardar(cambios) {
+    Object.assign(this.cambios, cambios);
+    clearTimeout(this.reloj);
+    this.reloj = setTimeout(() => this.volcar(), PENDIENTE);
+  },
+  // Escribe ya lo pendiente. Se llama antes de seguir un enlace, para que nada pise después su ancla.
+  volcar() {
+    clearTimeout(this.reloj);
+    if (!Object.keys(this.cambios).length) return;
+    history.replaceState(null, '', this.componer(location.hash));
+  },
+  // Un salto explícito deja su propia entrada: Atrás devuelve a lo de antes.
+  saltar(cambios, ancla) {
+    this.volcar();
+    this.cambios = cambios;
+    history.pushState(null, '', this.componer(ancla));
+  },
+  componer(ancla) {
+    const p = new URLSearchParams(location.search);
+    for (const [k, v] of Object.entries(this.cambios)) {
+      if (v === null) p.delete(k);
+      else p.set(k, v);
+    }
+    this.cambios = {};
+    return `${location.pathname}${p.size ? `?${p}` : ''}${ancla}`;
+  },
+};
+const enUrl = e => ({ capa: e.capa, soportes: e.variante === 'con_soportes' ? 'si' : 'no', aislar: e.aislar ? 'si' : null });
 
-  // Optimizador interactivo de 30 laminados
-  const optGrid = document.getElementById('opt-grid');
-  const winOrient = document.getElementById('win-orient');
-  const winRecipe = document.getElementById('win-recipe');
-  const winTime = document.getElementById('win-time');
-  const winCost = document.getElementById('win-cost');
-  const winGrams = document.getElementById('win-grams');
-  const winSafety = document.getElementById('win-safety');
+// Los enlaces antiguos llevaban el estado en el ancla: #capa=47&soportes=si.
+function traerAnclaAntigua() {
+  if (!location.hash.startsWith('#capa=')) return;
+  url.cambios = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+  history.replaceState(null, '', url.componer(''));
+}
+traerAnclaAntigua();
+document.addEventListener('click', e => { if (e.target.closest('a[href]')) url.volcar(); }, { capture: true });
 
-  let sortMode = 'equilibrado';
-  let selectedIdx = 0;
+const restaurar = [];
+const aplicarUrl = () => {
+  clearTimeout(url.reloj);
+  url.cambios = {};
+  traerAnclaAntigua();
+  const e = url.leer();
+  restaurar.forEach(fn => fn(e));
+};
+addEventListener('popstate', aplicarUrl);
 
-  function ordenarOpciones(lista, modo) {
-    const arr = lista.map((o, i) => ({ ...o, _orig: i }));
-    if (modo === 'resistente') return arr.sort((a, b) => b.seguridad - a.seguridad);
-    if (modo === 'rapido') return arr.sort((a, b) => a.segundos - b.segundos);
-    if (modo === 'barato') return arr.sort((a, b) => a.coste - b.coste);
-    if (modo === 'acabado') return arr.sort((a, b) => a.capa - b.capa || b.seguridad - a.seguridad);
-    return arr;
+function montarGcode(d) {
+  const barras = $('#g-barras');
+  let anotar = false;
+  const g = crearVisorGcode($('#g-lienzo'), barras, d, {
+    ...estado('gcode'),
+    onUpdate(e) {
+      const v = e.variante;
+      const con = v === 'con_soportes';
+      $('#g-lectura').textContent = `capa ${e.capa}/${e.totalCapas} · z ${es(e.z, 2)} mm · ${es(e.segundos, 1)} s`;
+      // La distancia es el máximo de todo el archivo; fuera de la capa del fallo se dice en cuál está.
+      const { luz, problemas } = d.gcode[v];
+      const mala = problemas[0]?.capa;
+      const veredicto = Object.assign(document.createElement('strong'), { textContent: con ? 'Lista' : 'Fallaría' });
+      $('#g-diagnostico').replaceChildren(`Capa ${e.capa} · `, veredicto, mala && mala !== e.capa ? ` en la ${mala} · máx. ${es(luz, 1)} mm` : ` · máx. ${es(luz, 1)} mm ${con ? 'al' : 'sin'} apoyo`);
+      $('#g-apoyos').textContent = con && e.capaApoyo < e.capa ? `soportes hasta la ${e.capaApoyo}` : 'soportes';
+      barras.setAttribute('aria-valuenow', e.capa);
+      barras.setAttribute('aria-valuetext', `capa ${e.capa}, ${es(e.segundos, 1)} segundos`);
+      pulsar($$('[data-pon]'), b => b.dataset.pon === v);
+      pulsar([$('#g-aislar')], () => e.aislar);
+      $$('[data-variante]').forEach(x => { x.hidden = x.dataset.variante !== v; });
+      $$('[data-fila]').forEach(f => f.classList.toggle('elegida', f.dataset.fila === v));
+      $('[data-ver="soportes"]').textContent = con ? 'sí' : 'no';
+      if (anotar) url.guardar(enUrl(e));
+    },
+  });
+  // Todo lo que cambia el G-code enseña también su panel.
+  const cambiar = fn => {
+    anotar = true;
+    fn();
+    if (activo !== 'gcode' && ancho.matches) { cerrarVideo(); mostrar('gcode'); }
+  };
+  const irACapa = x => {
+    if (x.dataset.varianteA) g.setVariante(x.dataset.varianteA);
+    g.setCapa(Number(x.dataset.capa));
+  };
+  $$('[data-pon]').forEach(b => b.addEventListener('click', () => cambiar(() => g.setVariante(b.dataset.pon))));
+  $$('button[data-capa]').forEach(b => b.addEventListener('click', () => cambiar(() => irACapa(b))));
+  $('#g-menos').addEventListener('click', () => cambiar(() => g.setCapa(g.getState().capa - 1)));
+  $('#g-mas').addEventListener('click', () => cambiar(() => g.setCapa(g.getState().capa + 1)));
+  $('#g-aislar').addEventListener('click', () => cambiar(() => g.setAislarSoportes(!g.getState().aislarSoportes)));
+  for (const ev of ['pointerdown', 'keydown']) barras.addEventListener(ev, () => { anotar = true; }, { capture: true });
+
+  $$('a[data-capa]').forEach(a => a.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    cambiar(() => irACapa(a));
+    const { capa, variante, aislarSoportes } = g.getState();
+    url.saltar(enUrl({ capa, variante, aislar: aislarSoportes }), ancho.matches ? '#probar_gcode' : '#gcode');
+    // En estrecho hay que subir hasta el lienzo; en ancho ya está a la vista, salvo desde las partes a todo el ancho.
+    const destino = ancho.matches ? $('#probar_gcode') : paneles.gcode;
+    if (!ancho.matches || a.closest('.ancha')) destino.scrollIntoView();
+    barras.focus({ preventScroll: true });
+  }));
+
+  // setVariante cambia el estado al momento y luego espera al archivo, así que no hay que esperarla para lo demás.
+  const poner = e => {
+    anotar = false;
+    const cargado = g.setVariante(e.variante);
+    if (e.variante === 'con_soportes') g.setAislarSoportes(e.aislar);
+    g.setCapa(e.capa);
+    return cargado;
+  };
+  restaurar.push(poner);
+  poner(url.leer()).then(() => g.precargar());
+}
+
+function montarLaminados(d) {
+  const tabla = $('#tabla-laminados');
+  const cuerpo = $('tbody', tabla);
+  const filas = new Map($$('tr', cuerpo).map(f => [Number(f.dataset.id), f]));
+  const porId = new Map(d.opciones.map(o => [o.id, o]));
+  // En estrecho el gráfico queda lejos de la lista: la fila elegida lleva un enlace, y Atrás devuelve a ella.
+  const verPunto = Object.assign(document.createElement('a'), { className: 'ver-punto', href: '#grafico-laminados' });
+  // Si esta entrada ya tenía ancla, Chromium vuelve al ancla y no a la fila. Sin ella recupera la posición.
+  verPunto.addEventListener('click', () => history.replaceState(null, '', location.pathname + location.search));
+  let elegido = 1;
+
+  const leer = id => {
+    const o = porId.get(id);
+    $('#l-lectura').textContent = `${o.id} · ${o.nombre}, ${o.material}, ${o.arriba.replace('-', '−')} arriba · ${es(o.segundos / 60, 0)} min · ${es(o.gramos, 2)} g · ${es(o.coste, 2)} € · factor ${es(o.seguridad, 2)} · ${o.veredicto}`;
+  };
+  const nube = crearVisorScatter($('#l-lienzo'), d.opciones, {
+    onSelect: id => {
+      elegir(id);
+      url.guardar({ fila: id });
+      if (ancho.matches) filas.get(id).scrollIntoView({ block: 'nearest' });
+    },
+    onHover: id => leer(id ?? elegido),
+  });
+  function elegir(id) {
+    filas.get(elegido).classList.remove('elegida');
+    filas.get(id).classList.add('elegida');
+    pulsar($$('button', cuerpo), b => Number(b.dataset.id) === id);
+    verPunto.textContent = `Ver punto ${id}`;
+    const celda = filas.get(id).lastElementChild;
+    if (verPunto.parentElement !== celda) celda.append(verPunto);
+    elegido = id;
+    leer(id);
+    nube.setSelected(id);
   }
+  cuerpo.addEventListener('click', e => {
+    const f = e.target.closest('tr');
+    if (!f || e.target === verPunto) return;
+    const y = f.getBoundingClientRect().top;
+    elegir(Number(f.dataset.id));
+    // Al mover el enlace cambia el alto de otra fila: la que se ha tocado se queda bajo el dedo.
+    if (!ancho.matches) scrollBy({ top: f.getBoundingClientRect().top - y, behavior: 'instant' });
+    url.guardar({ fila: elegido });
+    if (ancho.matches && activo !== 'laminados') { cerrarVideo(); mostrar('laminados'); }
+  });
 
-  function pintarGanadora(o) {
-    winOrient.textContent = POS_LABEL[o.arriba] || o.arriba.toUpperCase();
-    winRecipe.textContent = `${o.material} · ${o.nombre.toUpperCase()} · CAPA ${es(o.capa, 2)} · ${o.paredes} PAREDES`;
-    winTime.textContent = dur(o.segundos);
-    winCost.textContent = `${es(o.coste, 2)} €`;
-    winGrams.textContent = `${es(o.gramos, 1)} g`;
-    winSafety.textContent = `×${es(o.seguridad, 2)}`;
+  // Las filas se mueven sin recrearse: conservan su número y el foco se queda en la cabecera pulsada.
+  // En la URL, «segundos» es de menor a mayor y «-segundos», al revés.
+  const cabeceras = $$('th[data-col]', tabla);
+  function ordenar(clave) {
+    const baja = clave.startsWith('-');
+    const th = cabeceras.find(o => o.dataset.col === clave.slice(baja ? 1 : 0));
+    if (!th) return;
+    const { col } = th.dataset;
+    cabeceras.forEach(o => o.removeAttribute('aria-sort'));
+    th.setAttribute('aria-sort', baja ? 'descending' : 'ascending');
+    const s = baja ? -1 : 1;
+    const orden = [...d.opciones].sort((a, b) => s * (typeof a[col] === 'number' ? a[col] - b[col] : a[col].localeCompare(b[col], 'es')) || a.id - b.id);
+    cuerpo.append(...orden.map(o => filas.get(o.id)));
   }
+  cabeceras.forEach(th => $('button', th).addEventListener('click', () => {
+    const clave = `${th.getAttribute('aria-sort') === 'ascending' ? '-' : ''}${th.dataset.col}`;
+    ordenar(clave);
+    url.guardar({ orden: clave });
+  }));
 
-  function renderOpciones() {
-    const ordenadas = ordenarOpciones(data.opciones, sortMode);
-    const elegida = ordenadas[selectedIdx] || ordenadas[0];
-    pintarGanadora(elegida);
+  const poner = e => {
+    const th = cabeceras.find(o => o.hasAttribute('aria-sort'));
+    const actual = `${th.getAttribute('aria-sort') === 'descending' ? '-' : ''}${th.dataset.col}`;
+    // Seguir un ancla también dispara popstate: si nada cambia, no se mueven las filas y no se pierde el foco.
+    if (e.orden !== actual) ordenar(e.orden);
+    elegir(porId.has(e.fila) ? e.fila : 1);
+  };
+  restaurar.push(poner);
+  poner(url.leer());
+}
 
-    optGrid.innerHTML = ordenadas
-      .map((o, idx) => {
-        const winner = idx === selectedIdx;
-        const dim = !winner && idx > 5;
-        return `
-          <button type="button" class="opt-card ${winner ? 'is-winner' : ''} ${dim ? 'is-dim' : ''}" data-idx="${idx}">
-            <div class="opt-card__head">
-              <span>#${String(idx + 1).padStart(2, '0')}</span>
-              <span>${o.material}</span>
-            </div>
-            <div class="opt-card__name">${o.nombre}</div>
-            <div class="opt-card__ori">${POS_LABEL[o.arriba] || o.arriba}</div>
-            <div class="opt-card__nums">
-              <span>${dur(o.segundos)}</span>
-              <span>×${es(o.seguridad, 1)}</span>
-            </div>
-          </button>
-        `;
-      })
-      .join('');
+function vistas(panel, visor) {
+  const botones = $$(`[data-vistas="${panel}"] button`);
+  botones.forEach(b => b.addEventListener('click', () => {
+    visor.setVista(b.dataset.vista);
+    pulsar(botones, x => x === b);
+  }));
+  return () => pulsar(botones, () => false);
+}
 
-    optGrid.querySelectorAll('.opt-card').forEach(card => {
-      card.addEventListener('click', () => {
-        selectedIdx = Number(card.dataset.idx);
-        renderOpciones();
+function montarModelo(d) {
+  let visor = null;
+  let fase = 3;
+  let alGirar = () => {};
+  const botones = $$('.panel [data-fase]');
+  iniciar.modelo = async () => {
+    const e = estado('modelo');
+    try {
+      const { crearVisor3D } = await import('./visor-fea.js');
+      visor = await crearVisor3D($('#m-lienzo'), d, { ...e, onGirar: () => alGirar() });
+      if (!visor) return;
+      alGirar = vistas('modelo', visor);
+      visor.setPhase(fase);
+      await visor.setMode('cad');
+      visor.setPhase(fase);
+    } catch (err) {
+      iniciado.modelo = false;
+      e.onError(`No se ha podido cargar el visor 3D (${err.message}).`, './datos/f4.stl');
+    }
+  };
+  const poner = n => {
+    fase = n;
+    pulsar(botones, b => Number(b.dataset.fase) === n);
+    pulsar($$('.en-codigo'), b => Number(b.dataset.fase) === n);
+    visor?.setPhase(n);
+  };
+  $$('[data-fase]').forEach(b => b.addEventListener('click', () => {
+    poner(Number(b.dataset.fase));
+    if (ancho.matches) {
+      if (activo !== 'modelo') { cerrarVideo(); mostrar('modelo'); }
+    } else if (b.matches('.en-codigo')) {
+      paneles.modelo.scrollIntoView({ block: 'nearest' });
+    }
+  }));
+  poner(3);
+}
+
+function montarTension(d) {
+  let visor = null;
+  let alGirar = () => {};
+  const mando = $('#t-carga');
+  const cota = $('#t-cota');
+  const curva = crearCurva($('#t-curva'), d.rotura);
+  const escalas = $$('[data-escala]');
+  const vertice = Number(mando.dataset.vertice);
+  const techo = d.tension.resistencia;
+  const bandas = BANDAS_FEA.map((c, i) => {
+    const s = document.createElement('span');
+    s.style.borderTopColor = c;
+    s.textContent = es((techo / BANDAS_FEA.length) * i, i ? 1 : 0);
+    return s;
+  });
+  $('#t-bandas').append(...bandas, Object.assign(document.createElement('span'), { className: 'tope', textContent: `${techo} MPa` }));
+  const amplia = () => $('[data-escala="36"]').getAttribute('aria-pressed') === 'true';
+  const leer = () => {
+    const kg = Number(mando.value);
+    const n = (d.pieza.carga_objetivo_n * kg) / d.pieza.carga_objetivo_kg;
+    // El vértice y el informe miden cosas distintas. El color y la banda son los del vértice.
+    const enVertice = (vertice * kg) / d.pieza.carga_objetivo_kg;
+    const informe = es((d.tension.tension * kg) / d.pieza.carga_objetivo_kg, 2);
+    const [pide, mide] = $('#t-lectura').children;
+    pide.textContent = `${kg} kg · ${es(n, 0)} N`;
+    mide.textContent = `vértice ${es(enVertice, 2)} MPa · informe ${informe} MPa`;
+    mando.setAttribute('aria-valuetext', `${kg} kilos, vértice ${es(enVertice, 2)} megapascales, informe ${informe}`);
+    cota.firstChild.textContent = `vértice ${es(enVertice, 2)} MPa`;
+    const banda = bandaDe(enVertice, techo);
+    bandas.forEach((s, i) => s.classList.toggle('activa', i === banda));
+    curva.setNewtons(n);
+    visor?.setCarga(kg);
+  };
+  mando.addEventListener('input', leer);
+  escalas.forEach(b => b.addEventListener('click', () => {
+    pulsar(escalas, x => x === b);
+    visor?.setAmplificar(amplia());
+  }));
+  leer();
+
+  iniciar.tension = async () => {
+    const e = estado('tension');
+    try {
+      const { crearVisor3D } = await import('./visor-fea.js');
+      visor = await crearVisor3D($('#t-lienzo'), d, {
+        ...e,
+        onGirar: () => alGirar(),
+        onCritico({ x, y, tapado }) {
+          cota.hidden = false;
+          cota.classList.toggle('tapado', tapado);
+          cota.lastChild.textContent = tapado ? ', tapado' : '';
+          // Si no cabe a la derecha del punto, va a la izquierda.
+          cota.classList.toggle('izquierda', x + (tapado ? 230 : 170) > cota.parentElement.clientWidth);
+          cota.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+        },
       });
-    });
-  }
-
-  document.querySelectorAll('.opt-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      sortMode = btn.dataset.sort;
-      selectedIdx = 0;
-      document.querySelectorAll('.opt-btn').forEach(b => b.classList.toggle('is-active', b === btn));
-      renderOpciones();
-    });
-  });
-  renderOpciones();
-
-  // Validación 45/45
-  document.getElementById('val-date').textContent = data.validacion.fecha;
-  document.getElementById('val-badge').textContent = `${data.validacion.superadas} / ${data.validacion.total} OK`;
-  document.getElementById('val-rows').innerHTML = data.validacion.grupos
-    .map(g => {
-      const pct = Math.round((g.superadas / g.total) * 100);
-      return `
-        <div class="val-row">
-          <div class="val-row__name"><strong>${g.nombre}</strong></div>
-          <div class="val-row__bar" aria-label="${pct}%"><i style="width:${pct}%"></i></div>
-          <div class="val-row__score">${g.superadas}/${g.total}</div>
-        </div>
-      `;
-    })
-    .join('');
+      if (!visor) return;
+      alGirar = vistas('tension', visor);
+      visor.setAmplificar(amplia());
+      visor.setCarga(Number(mando.value));
+      await visor.setMode('fea');
+    } catch (err) {
+      iniciado.tension = false;
+      e.onError(`No se ha podido cargar el visor 3D (${err.message}).`, './datos/tension.fea.gz');
+    }
+  };
 }
-bootDatos().catch(console.error);
+
+/* ---------- Arranque ---------- */
+colocar();
+ancho.addEventListener('change', colocar);
+mirar();
+
+async function arrancar() {
+  const res = await fetch('./datos/dossier.json');
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  dossier = await res.json();
+  montarGcode(dossier);
+  montarModelo(dossier);
+  montarTension(dossier);
+  montarLaminados(dossier);
+  if (ancho.matches) encender(activo);
+  else for (const h of $$('.hueco')) if (h.getBoundingClientRect().top < innerHeight + 300) encender($('.panel', h)?.dataset.panel);
+}
+
+arrancar().catch(err => {
+  for (const k of ['gcode', 'modelo', 'tension']) estado(k).onError(`No se han podido leer los datos (${err.message}).`, './datos/dossier.json');
+});

@@ -4,3 +4,4 @@ trailer/salida
 trailer/public/datos
 trailer/public/*.wav
 __pycache__
+.design
