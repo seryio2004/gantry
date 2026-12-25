@@ -2,31 +2,68 @@
 
 **Break your parts before you print them.**
 
-Gantry is a local-first 3D engineering workbench built for AI agents and makers. Given a part (or even a photo of a hand-drawn sketch), an agent can model it parametrically in OpenSCAD, run finite-element stress and fracture checks with CalculiX, compare slicing orientations and recipes across 383 factory printer profiles with ElegooSlicer, and audit the resulting G-code layer by layer before spending a single gram of filament.
+[Try the interactive demo and watch the trailer](https://gantry.continuousdisintegration.com/)
 
-- **Interactive demo & trailer:** [gantry.continuousdisintegration.com](https://gantry.continuousdisintegration.com)
-- **Interfaces:** stateless HTTP MCP server (`/mcp`), zero-dependency CLI (`cli/gantry`), web 3D viewer, and HTTP API.
-- **Privacy & safety:** 100% local via Docker Compose. The slicing container (`laminador`) runs on an internal Docker network with no exposed ports and no internet access. Gantry never sends print jobs to a physical printer automatically.
+[![Layer 49 of the shelf bracket showing where the nozzle would extrude into mid-air](docs/layer-49.png)](https://gantry.continuousdisintegration.com/?modulo=impresion)
+[![Stress distribution on the same bracket under load](docs/load.png)](https://gantry.continuousdisintegration.com/?modulo=carga&peso=87)
 
----
+Gantry is a local 3D workbench for makers and AI agents. Model a part in OpenSCAD, test it under load with CalculiX, then compare orientations and print settings with ElegooSlicer. The G-code inspector shows where a print could fail, down to the layer.
 
-## Quick Start
+The public demo replays a precomputed example. Run Gantry locally to try your own parts through the web app, CLI, HTTP API or MCP. The slicer runs on an internal Docker network with no published ports or internet access. You decide whether to download and print the G-code.
 
-Requires Docker with Compose. By default Gantry listens on `127.0.0.1:8094` and stores files in `./data`.
+## Quick start
+
+Use Docker with Compose v2 and Python 3 for the CLI. The tested platform is **Linux x86-64**. The bundled ElegooSlicer AppImage targets x86-64.
 
 ```bash
 git clone https://github.com/seryio2004/gantry.git
 cd gantry
-docker compose up -d --build
+docker compose up -d --build --wait
 ```
 
-The first build downloads ElegooSlicer and compiles the solver and web images. To customize the storage path, bind address, port, or CPU/RAM limits, copy `.env.example` to `.env` and adjust the variables.
+Open [Gantry](http://127.0.0.1:8094/). The first build downloads the slicer and solver dependencies. Compose creates the four writable directories under `./data` and assigns them to UID/GID 1000. Both services mount the rest of the library read-only.
 
----
+To change the data path, bind address, port or resource limits, copy [.env.example](.env.example) to `.env` before starting. Generated links follow `GANTRY_HOST` and `GANTRY_PORT` unless you set `GANTRY_URL`. The CLI reads the shell environment, so for a custom port such as 28749 run `export GANTRY_URL=http://127.0.0.1:28749` in your terminal.
 
-## Connecting an AI Agent (MCP)
+## Reproduce the layer 49 failure in three commands
 
-Point your MCP-compatible client at `http://127.0.0.1:8094/mcp`:
+Run these from the repository root. The first command uploads the [sample STL](examples/shelf-bracket.stl) and lists its faces. The next two slice the same part with +Y up, the strong recipe, PLA and the default Elegoo Neptune 4 Pro profile with a 0.4 mm nozzle. Only the support setting changes.
+
+```bash
+./cli/gantry faces examples/shelf-bracket.stl
+./cli/gantry tool slice_part '{"pieza":"_piezas/shelf-bracket-5fb0b750.stl","arriba":"y","receta":"fuerte","ajustes":{"soportes":"no"}}'
+./cli/gantry tool slice_part '{"pieza":"_piezas/shelf-bracket-5fb0b750.stl","arriba":"y","receta":"fuerte","ajustes":{"soportes":"si"}}'
+```
+
+| Supports | G-code verdict | Estimated time | Filament | Material cost |
+|---|---|---:|---:|---:|
+| Off | Layer 49 mid-air failure (`Fallaría`) | 48m 47s | 31.38 g | €0.63 |
+| On | Ready (`Lista para imprimir`) | 59m 21s | 36.81 g | €0.74 |
+
+On layer 49, the nearest support is 38.5 mm away. Fixing the unsupported extrusion costs **+5.43 g / +10m 34s / +€0.11** in slicer estimates. Open the job link in each result to inspect the toolpaths. Treat the failed G-code as diagnostic output only.
+
+The CLI rounds time to minutes. For exact seconds, read `resultado.prueba.segundos` at `/api/impresiones/<id>`. The example path includes a hash of the STL. If you edit or rename the file, use the path printed by `faces` or listed by `./cli/gantry parts`.
+
+## CLI
+
+[The CLI](cli/gantry) uses the Python standard library. Commands that take a part accept a library path or automatically upload a local STL or OBJ. Edit the [OpenSCAD source](examples/shelf-bracket.scad) or override a parameter such as the rib thickness (`nervio`, in mm).
+
+```bash
+./cli/gantry parts
+./cli/gantry model examples/shelf-bracket.scad nervio=8
+./cli/gantry test examples/shelf-bracket.stl --fijar 0,12,40 --carga 75,12,80 --fuerza 147 --hacia -z --material PLA
+./cli/gantry slice examples/shelf-bracket.stl --receta fuerte --arriba y
+./cli/gantry optimize examples/shelf-bracket.stl --objetivo resistencia
+./cli/gantry validation
+./cli/gantry tool
+./cli/gantry tool list_printers '{"buscar":"neptune 4"}'
+```
+
+Find uploads and generated models under **Piezas recientes** in the library and print selector. To save a local file from the viewer, open a single STL or OBJ and choose **Guardar y laminar el original**.
+
+## Connect an AI agent
+
+Configure your MCP client to use Gantry's stateless HTTP endpoint.
 
 ```json
 {
@@ -39,88 +76,59 @@ Point your MCP-compatible client at `http://127.0.0.1:8094/mcp`:
 }
 ```
 
-### MCP Tools (`22`)
+The [agent guide](AGENTES.md) is served with local URLs at [`/agents.md`](http://127.0.0.1:8094/agents.md). Tool names are in English. Use the Spanish parameter names and enum values shown in the schemas. The MCP request limit is 512 KiB including Base64. For files over about 350 KB, use the CLI or HTTP PUT to `/api/piezas/<filename>`.
+
+- [Gantry Print](skills/gantry-print/SKILL.md) covers orientation, walls, infill, support settings and troubleshooting. Available locally at `/gantry-print.md`.
+- [Gantry Sketch](skills/gantry-sketch/SKILL.md) guides a vision-capable agent through reading a sketch, building a parametric model and checking it against the photo before simulation and slicing. Available locally at `/gantry-sketch.md`.
+
+### MCP tools
 
 | Group | Tools |
 |---|---|
-| **CAD & Library** | `list_parts`, `upload_part`, `inspect_faces`, `model_part` |
-| **FEA, Fracture & Clearances** | `simulate_stress`, `simulate_tolerances`, `simulate_anchor`, `compare_parts`, `run_test`, `list_simulations`, `get_simulation` |
-| **Studies & Validation** | `create_study`, `get_study`, `get_validation` |
-| **Parametric Prototypes** | `create_prototype`, `compare_prototypes` |
-| **Slicing & G-code Audit** | `list_printers`, `optimize_print`, `slice_part`, `check_gcode`, `get_print`, `list_prints` |
+| CAD and library | `list_parts`, `upload_part`, `inspect_faces`, `model_part` |
+| Stress, fracture and clearances | `simulate_stress`, `simulate_tolerances`, `simulate_anchor`, `compare_parts`, `run_test`, `list_simulations`, `get_simulation` |
+| Studies and validation | `create_study`, `get_study`, `get_validation` |
+| Strap-lock prototypes | `create_prototype`, `compare_prototypes` |
+| Slicing and G-code inspection | `list_printers`, `optimize_print`, `slice_part`, `check_gcode`, `get_print`, `list_prints` |
 
-Backward-compatible aliases for earlier Spanish tool names remain active in `mcp.mjs`.
+The server also accepts earlier Spanish tool aliases. `run_test` requires a project with preset tests. `create_prototype` requires the BassDojo strap-lock template at `bassdojo-seguro-correa/v5.3/C/montaje.json` in your library. For general CAD on a fresh install, use `model_part`.
 
-### Agent Skills
+## Solvers and validation
 
-Gantry ships two agent skills (under `skills/` and `.claude/skills/`, also served directly over HTTP):
+| Analysis | Engine | Implementation |
+|---|---|---|
+| Elastic stress and deflection | CalculiX 2.20 with quadratic tetrahedra (fTetWild) | `calculo/tetra.py`, `calculo/ccx.py` |
+| Independent cross-check | Voxel finite-element solver | `calculo/solido.py` |
+| Fracture and contact | Phase-field damage model with interlayer adhesion | `calculo/rotura.py`, `calculo/anclaje.py` |
+| CAD and slicing | OpenSCAD and ElegooSlicer 1.5.3.5 with 383 printer profiles | `laminador/` |
+| G-code inspection | Height map, bed contact, flow and temperature checks | `laminador/prueba.py` |
 
-- **`gantry-print`** (`skills/gantry-print/SKILL.md` · `/gantry-print.md`): print orientation, walls vs. infill trade-offs, G-code failure recovery, and physical defect troubleshooting.
-- **`gantry-sketch`** (`skills/gantry-sketch/SKILL.md` · `/gantry-sketch.md`): end-to-end workflow to turn a **photo of a hand-drawn sketch or prototype drawing** into a parametric OpenSCAD model, visually verify it against the sketch, run FEA stress/tolerance checks, optimize print settings, and audit the G-code before printing.
+The [stored validation report](calculo/validacion.json) records **45 of 45 passing benchmarks** against analytical results, CalculiX and Akantu 5.0.7. During the build, `python3 calculo/comprobar.py` checks the solver fingerprint and recorded pass count. Recomputing the full suite requires the additional software and external fixtures used by [the validation runner](validacion/lanzar.sh).
 
-Full agent instructions are served at `/agents.md` (`AGENTES.md`).
-
----
-
-## CLI Usage
-
-`cli/gantry` is a standalone Python 3 script with zero external dependencies (set `GANTRY_URL` if running on another host/port):
+Run the smaller test suites in the running containers with
 
 ```bash
-./cli/gantry tool
-./cli/gantry tool list_printers '{"buscar":"neptune 4"}'
-./cli/gantry faces bracket.stl
-./cli/gantry test bracket.stl --fijar 0,12,40 --carga 75,12,80 --fuerza 147 --hacia -z --material PLA
-./cli/gantry slice bracket.stl --receta fuerte --arriba y
-./cli/gantry optimize bracket.stl --objetivo resistencia
-./cli/gantry model bracket.scad nervio=8
-./cli/gantry validation
+docker compose exec gantry /opt/calculo/bin/python calculo/pruebas.py
+docker compose exec laminador python3 prueba_casos.py
 ```
 
-Local STL/OBJ paths passed to `cli/gantry` are uploaded automatically.
+### Engineering limits
 
----
+- Stress and fracture estimates assume static loads and solid geometry. The model omits fatigue, impact, thermal creep and general multi-body contact outside the dedicated strap-lock case.
+- The optimizer scales the solid-part safety factor by estimated filled fraction. This approximation lacks calibration against destructive tests.
+- G-code inspection cannot predict wet filament, warping, nozzle wear or bed leveling errors. A passing result is a software check. Safety-critical designs require physical testing.
 
-## Solvers & Validation (`45 / 45`)
+## Build the public demo
 
-| Analysis | Engine | Files |
-|---|---|---|
-| Elastic stress & deflection | **CalculiX 2.20** with quadratic tetrahedra (**fTetWild**) | `calculo/tetra.py`, `calculo/ccx.py` |
-| Cross-check solver | Custom voxel FEA solver (flags discrepancies automatically) | `calculo/solido.py` |
-| Fracture & contact | Custom phase-field damage solver (Miehe et al. 2015 + interlayer adhesion) | `calculo/rotura.py`, `calculo/anclaje.py` |
-| Parametric CAD & slicing | **OpenSCAD** + **ElegooSlicer 1.5.3.5** (383 factory printer profiles) | `laminador/` |
-| Virtual G-code audit | Height-map overhang, air extrusion, bed contact, flow & thermal checker | `laminador/prueba.py` |
+The static site builds from a fresh clone using Node.js 22, the committed demo data and the existing trailer.
 
-- **Build-time validation lock:** `calculo/validacion.json` stores **45 / 45** passing benchmarks against analytical solutions (Timoshenko, Saint-Venant, Peterson, Roark, Tada), CalculiX 2.20, and **Akantu 5.0.7 (EPFL)**. `Dockerfile` runs `calculo/comprobar.py` during every build and fails if the solver code changes without re-passing validation (`validacion/lanzar.sh`).
-- **Quick checks inside running containers:**
-  ```bash
-  docker compose exec gantry /opt/calculo/bin/python calculo/pruebas.py
-  docker compose exec laminador python3 prueba_casos.py
-  ```
+```bash
+npm ci
+npx vite build --config landing/vite.config.js landing
+```
 
----
+Re-recording the trailer is a separate workflow. The [trailer scripts](trailer/README.md) require local simulation and print jobs, model files, audio assets and rendering tools. Recording new narration also requires an ElevenLabs API key. None of these inputs are needed to build the static site.
 
-## Engineering Limits
+## License
 
-Gantry is built to compare designs and catch print failures early — not to certify safety-critical parts:
-
-- **FEA & fracture:** assumes solid or infill-corrected geometry under static dry loads; does not model fatigue, impact, thermal creep, or general multi-body contact (except the dedicated strap-lock template).
-- **Print optimization strength:** scales solid-part safety by estimated filled fraction; not calibrated against destructive physical tests.
-- **G-code audit:** checks geometry, supports, overhangs, bed contact, volumetric flow, and temperatures; cannot detect wet filament, warping, worn nozzles, or an unlevel bed.
-
----
-
-## Repository Structure
-
-| Path | Role |
-|---|---|
-| `server.mjs` | HTTP server: web UI, REST API, thumbnails, and `/mcp` endpoint |
-| `mcp.mjs`, `mcp-impresion.mjs` | Stateless JSON-RPC MCP server (`gantry`, 22 tools) |
-| `simulaciones.mjs`, `estudios.mjs`, `impresion.mjs` | Job queues, multi-case PDF/CSV reports, and slicing coordinator |
-| `calculo/` | Python FEA, phase-field fracture, clearances, figures, and validation lock |
-| `laminador/` | Air-gapped Docker service running OpenSCAD, ElegooSlicer, and G-code audit |
-| `skills/` | `gantry-print` and `gantry-sketch` agent skills |
-| `cli/gantry` | Zero-dependency command-line client |
-| `src/`, `index.html`, `impresion.html` | Three.js 3D viewer, assembly animations, and G-code layer inspector |
-| `landing/` | Static retro-brutalist showcase deployed to `gantry.continuousdisintegration.com` |
-| `trailer/` | Reproducible 1080p60 WebGL + ElevenLabs + procedural-audio trailer pipeline |
+Gantry is distributed under the [MIT License](LICENSE). Third-party software, fonts and other assets retain their respective licenses.

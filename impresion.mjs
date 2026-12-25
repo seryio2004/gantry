@@ -21,7 +21,7 @@ export function pedir(ruta, datos = {}) {
       const p = []; res.on('data', d => p.push(d)); res.on('error', mal);
       res.on('end', () => { let d; try { d = JSON.parse(Buffer.concat(p)); } catch { return mal(new Error('Respuesta rara del laminador.')); } if (res.statusCode === 200) bien(d); else mal(res.statusCode === 400 ? new Invalida(d.error) : new Error(d.error)); });
     });
-    r.on('timeout', () => r.destroy(new Invalida('El laminador ha tardado demasiado.'))); r.on('error', e => mal(e instanceof Invalida ? e : new Invalida('El laminador no responde. Mira si está en marcha el contenedor visor-3d-laminador.')));
+    r.on('timeout', () => r.destroy(new Invalida('El laminador ha tardado demasiado.'))); r.on('error', e => mal(e instanceof Invalida ? e : new Invalida('El laminador no responde. Mira si está en marcha el servicio laminador de Gantry.')));
     r.end(cuerpo);
   });
 }
@@ -125,7 +125,16 @@ async function optimizar(t, p) {
 
 const corto = ({ resultado: r, peticion, ...t }) => ({ ...t, ...r && { veredicto: r.prueba.veredicto, segundos: r.prueba.segundos, gramos: r.prueba.gramos, coste: r.prueba.coste, impresora: r.prueba.impresora, material: r.prueba.material } });
 export const listar = () => [...trabajos.values()].sort((a, b) => b.id.localeCompare(a.id)).map(corto);
-export const ver = id => trabajos.get(id) || null;
+export function ver(id) {
+  const t = trabajos.get(id);
+  if (!t) return null;
+  // Una revisión reutiliza el archivo original. Los trabajos internos no se sirven por /archivos.
+  const original = t.tipo === 'probar' && t.objeto.startsWith('_impresiones/');
+  const descarga = t.tipo === 'probar' && !original
+    ? `archivos/${t.objeto.split('/').map(encodeURIComponent).join('/')}`
+    : `api/impresiones/${original ? encodeURIComponent(t.objeto.split('/')[1]) : id}/pieza.gcode`;
+  return { ...t, descarga };
+}
 export function esperar(id, ms) {
   const fin = Date.now() + ms;
   return new Promise(ok => { const mira = () => { const t = trabajos.get(id); if (!t || ['listo', 'error'].includes(t.estado) || Date.now() > fin) ok(t); else setTimeout(mira, 250); }; mira(); });

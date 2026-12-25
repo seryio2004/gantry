@@ -121,7 +121,7 @@ http.createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   try {
     const ruta = decodeURIComponent(req.url.split('?')[0]), trozos = ruta.split('/').slice(1);
-    if (ruta === '/mcp') return req.method === 'POST' ? await atenderMcp(res, await leerJson(req)) : res.writeHead(405, { Allow: 'POST' }).end();
+    if (ruta === '/mcp') return req.method === 'POST' ? await atenderMcp(res, await leerJson(req, 524288)) : res.writeHead(405, { Allow: 'POST' }).end();
     if (ruta.startsWith('/api/simulaciones') && ['GET', 'POST', 'DELETE'].includes(req.method)) return await simulaciones(req, res, trozos.slice(2), new URL(req.url, 'http://x').searchParams);
     if (ruta.startsWith('/api/estudios') && ['GET', 'HEAD', 'POST', 'DELETE'].includes(req.method)) return await estudios(req, res, trozos.slice(2));
     if (ruta.startsWith('/api/impresiones') && ['GET', 'HEAD', 'POST', 'DELETE'].includes(req.method)) return await impresiones(req, res, trozos.slice(2));

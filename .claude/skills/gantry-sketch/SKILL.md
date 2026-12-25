@@ -35,7 +35,22 @@ Ejecuta las fases en orden y **comprueba visualmente y con números cada salida*
 1. Consulta la skill `gantry-print` (`/gantry-print.md`) para criterios de postura, paredes y defectos.
 2. Llama a `optimize_print` pasando `pieza`, `impresora`, `materiales` y —si hay carga— `fijar`, `cargas` y `seguridad_minima`. Si ya conoces postura y receta exacta, usa `slice_part`.
 3. Espera el resultado con `get_print` (o audita un archivo externo con `check_gcode`).
-4. **Regla dura:** si el veredicto es **«Fallaría»** (p. ej. plástico en el aire o voladizo sin apoyo), NO entregues ese G-code. Corrige orientación, añade soportes (`soportes: "si"` o `"arbol"`) o añade un chaflán de 45° en el modelo y vuelve a laminar hasta obtener **«Lista»**.
+4. **Regla dura:** si el veredicto es **«Fallaría»** (p. ej. plástico en el aire o voladizo sin apoyo), NO entregues ese G-code. Corrige orientación, añade soportes (`ajustes.soportes` con valor `"si"` o `"arbol"`) o añade un chaflán de 45° en el modelo y vuelve a laminar hasta obtener **«Lista»**.
+
+En `slice_part`, pasa `arriba`, `giro` y `copias` en la raíz. Los soportes van dentro de `ajustes`, también en `optimize_print`. Usa la ruta que devuelva `upload_part` o `model_part`. Estos son los argumentos completos de `slice_part` para la escuadra del ejemplo con apoyos.
+
+```json
+{
+  "pieza": "_piezas/shelf-bracket-5fb0b750.stl",
+  "arriba": "y",
+  "giro": 0,
+  "copias": 1,
+  "receta": "fuerte",
+  "ajustes": { "soportes": "si" }
+}
+```
+
+Para comparar sin apoyos, cambia solo ese campo a `"ajustes": { "soportes": "no" }`. Si falla, usa el G-code únicamente para el diagnóstico.
 
 ## 3. Qué entregar al usuario
 

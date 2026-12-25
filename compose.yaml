@@ -1,10 +1,30 @@
 services:
+  # Docker creates missing bind paths as root. Both services write as UID 1000.
+  init:
+    image: alpine:3.21
+    restart: "no"
+    network_mode: none
+    read_only: true
+    volumes:
+      - ${GANTRY_DATA:-./data}/_simulaciones:/simulaciones
+      - ${GANTRY_DATA:-./data}/_prototipos:/prototipos
+      - ${GANTRY_DATA:-./data}/_piezas:/piezas
+      - ${GANTRY_DATA:-./data}/_impresiones:/impresiones
+    command:
+      - sh
+      - -c
+      - |
+        mkdir -p /simulaciones /prototipos /piezas /impresiones &&
+        chown 1000:1000 /simulaciones /prototipos /piezas /impresiones
+
   # Official ElegooSlicer and OpenSCAD. No exposed ports or internet access: internal network only.
   laminador:
     build: ./laminador
     image: gantry-slicer:local
     init: true
     restart: unless-stopped
+    depends_on:
+      init: { condition: service_completed_successfully }
     networks: [taller]
     volumes:
       - type: bind
@@ -28,7 +48,7 @@ services:
     tmpfs:
       - /tmp:size=2g
     mem_limit: ${GANTRY_SLICER_MEM:-4g}
-    cpus: ${GANTRY_SLICER_CPUS:-4}
+    cpus: ${GANTRY_SLICER_CPUS:-2}
     read_only: true
     security_opt:
       - no-new-privileges:true
@@ -40,7 +60,9 @@ services:
     image: gantry:local
     init: true
     restart: unless-stopped
-    depends_on: [laminador]
+    depends_on:
+      init: { condition: service_completed_successfully }
+      laminador: { condition: service_healthy }
     networks: [default, taller]
     ports:
       - "${GANTRY_HOST:-127.0.0.1}:${GANTRY_PORT:-8094}:8080"
@@ -73,11 +95,11 @@ services:
           create_host_path: true
     environment:
       TZ: ${TZ:-UTC}
-      URL_PUBLICA: ${GANTRY_URL:-http://127.0.0.1:8094}
+      URL_PUBLICA: ${GANTRY_URL:-http://${GANTRY_HOST:-127.0.0.1}:${GANTRY_PORT:-8094}}
     tmpfs:
       - /tmp:size=768m
     mem_limit: ${GANTRY_MEM:-6g}
-    cpus: ${GANTRY_CPUS:-8}
+    cpus: ${GANTRY_CPUS:-4}
     read_only: true
     security_opt:
       - no-new-privileges:true

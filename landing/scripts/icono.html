@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>icono</title>
+<!-- Lo abre imagenes.mjs: el mismo SVG que enlaza index.html, a tamaño de ventana y con las esquinas transparentes. -->
+<style>html,body{margin:0;background:none}img{display:block;width:100vw;height:100vh}</style>
+<img id="i" alt="">
+<script type="module">
+  const html = await (await fetch('/index.html')).text();
+  document.querySelector('#i').src = new DOMParser().parseFromString(html, 'text/html').querySelector('link[rel="icon"][type="image/svg+xml"]').getAttribute('href');
+</script>

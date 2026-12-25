@@ -22,6 +22,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check Compose configuration
+        run: docker compose config -q
+
+      - name: Verify solver validation record
+        run: python3 calculo/comprobar.py
+
+      - name: Check agent skill copies
+        run: |
+          cmp -s skills/gantry-print/SKILL.md .claude/skills/gantry-print/SKILL.md
+          cmp -s skills/gantry-sketch/SKILL.md .claude/skills/gantry-sketch/SKILL.md
+
       - name: Syntax check Node server modules
         run: |
           for f in *.mjs; do
@@ -29,7 +40,9 @@ jobs:
           done
 
       - name: Syntax check Python modules
-        run: python3 -m py_compile calculo/*.py laminador/*.py
+        run: |
+          python3 -m py_compile calculo/*.py laminador/*.py
+          python3 -m py_compile cli/gantry
 
       - name: Build web app
         run: npm run build

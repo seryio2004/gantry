@@ -157,7 +157,8 @@ body[data-panel=banco] #hermanas{width:236px}
 .historial{display:grid;gap:2px;margin:8px -8px 0}.historial li{display:flex;align-items:center;gap:6px;padding-left:8px;border-radius:8px}.historial li:hover{background:var(--hundido)}.historial [aria-current]{background:var(--marcado)}.historial input{width:17px;height:17px;flex-shrink:0;accent-color:var(--acento)}
 .historial button{flex:1;min-width:0;padding:8px 8px 8px 4px;text-align:left;font-size:14px;line-height:1.35}.historial span{display:block;overflow-wrap:anywhere}.historial small{font-size:13px;color:var(--suave);font-variant-numeric:tabular-nums}.historial small.bien{color:var(--bien)}.historial small.mal{color:var(--mal)}.historial small.pend{color:var(--pend)}.historial small.anda{color:var(--acento)}
 .curva.quieta{cursor:default}#resultado>.dos{margin-top:16px}
-body[data-pagina] #navegacion{display:none}body[data-pagina] #biblioteca{display:block}body[data-pagina] #contenido{margin:0 auto;max-width:1240px}
+#navegacion:empty{display:none}#navegacion:empty+#contenido{grid-column:1/-1;width:100%;margin:0 auto}
+#navegacion>a{grid-column:1/-1}.proyecto+.cuadricula,.vacio>.boton{margin-top:20px}
 .estudios{margin-top:24px}.estudios li{display:grid;grid-template-columns:minmax(0,1fr) 90px 130px 190px;gap:16px}.estudios .dato:last-child{text-align:right}
 .migas{font-size:14px;margin:0 0 8px!important}.acciones{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 4px}.avance-lista{margin-top:16px}
 .informe-caja{display:grid;grid-template-columns:190px minmax(0,860px);gap:48px;margin-top:32px}.indice{position:sticky;top:88px;align-self:start;display:grid;gap:2px;font-size:14px;max-height:calc(100dvh - 110px);overflow:auto}.indice a{padding:6px 10px;border-radius:6px;color:var(--suave);text-decoration:none}.indice a:hover{background:var(--hundido);color:var(--texto)}

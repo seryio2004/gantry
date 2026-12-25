@@ -1,4 +1,10 @@
-node_modules
+.git
+.design
+data
+.env
+landing/dist
+trailer/salida
+**/node_modules
 dist
 validacion
 trailer

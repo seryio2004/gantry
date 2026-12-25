@@ -19,20 +19,35 @@ const url = o => `impresion.html?${new URLSearchParams(o)}`;
 async function lista() {
   $('lista').hidden = false; const [cat, hechos] = await Promise.all([pedir('api/catalogo'), pedir('api/impresiones')]), piezas = [], codigos = [];
   for (const p of cat.proyectos) for (const v of p.versiones) for (const [de, a] of [[v.modelos, piezas], [v.gcode, codigos]]) for (const m of de) if (a === codigos || /^(stl|obj)$/.test(m.ext)) a.push({ ruta: m.ruta, t: `${m.nombre} · ${p.nombre}, ${v.nombre}` });
-  for (const v of cat.prototipos || []) for (const m of v.modelos) piezas.push({ ruta: m.ruta, t: `${m.nombre} · ${v.nombre}` });
-  const pedida = q.get('pieza') || ''; if (pedida && !piezas.some(p => p.ruta === pedida)) piezas.unshift({ ruta: pedida, t: pedida.split('/').pop() });
+  for (const v of cat.prototipos || []) for (const m of v.modelos) if (/^(stl|obj)$/.test(m.ext)) piezas.push({ ruta: m.ruta, t: `${m.nombre} · ${v.nombre}` });
+  const pedida = q.get('pieza') || '';
+  // Una cama o una pieza de archivo también puede llegar directamente desde el visor.
+  let faltaPedida = false;
+  if (pedida && !cat.piezas.some(p => p.ruta === pedida) && !piezas.some(p => p.ruta === pedida)) {
+    const archivo = cat.proyectos.flatMap(p => [...p.archivo, ...p.versiones.flatMap(v => [...v.camas, ...v.archivo])])
+      .find(a => a.ruta === pedida && /^(stl|obj)$/.test(a.ext));
+    if (archivo) piezas.unshift({ ruta: pedida, t: archivo.nombre });
+    else faltaPedida = true;
+  }
   const opciones = (l, v) => l.map(([k, t]) => h('option', { value: k, selected: k === v }, t)), campo = (id, t, n) => h('div', {}, h('label', { class: 'field-label', for: id }, t), n);
-  const impresoras = h('datalist', { id: 'impresoras' }), pieza = h('select', { id: 'f-pieza' }, opciones(piezas.map(p => [p.ruta, p.t]), pedida)), gcode = h('select', { id: 'f-gcode' }, opciones(codigos.map(p => [p.ruta, p.t])));
+  const recientes = cat.piezas.map(m => [m.ruta, [m.nombre, m.codigo].filter(Boolean).join(' · ')]);
+  const sinPiezas = !recientes.length && !piezas.length;
+  const pieza = h('select', { id: 'f-pieza', disabled: sinPiezas },
+    (sinPiezas || faltaPedida) && h('option', { value: '', disabled: true, selected: true }, sinPiezas ? 'Sin piezas' : 'Pieza no disponible. Elige otra'),
+    recientes.length > 0 && h('optgroup', { label: 'Piezas recientes' }, opciones(recientes, pedida)),
+    piezas.length > 0 && h('optgroup', { label: 'Proyectos y prototipos' }, opciones(piezas.map(p => [p.ruta, p.t]), pedida)));
+  const impresoras = h('datalist', { id: 'impresoras' }), gcode = h('select', { id: 'f-gcode' }, opciones(codigos.map(p => [p.ruta, p.t])));
   const maq = h('input', { id: 'f-maq', class: 'texto', list: 'impresoras', value: recordar('impresora') || 'Elegoo Neptune 4 Pro', autocomplete: 'off' }), boq = h('select', { id: 'f-boq' }, opciones([['0.4', '0,4 mm'], ['0.2', '0,2 mm'], ['0.6', '0,6 mm'], ['0.8', '0,8 mm']])), mat = h('select', { id: 'f-mat' }, opciones(['PLA', 'PETG', 'ABS', 'ASA', 'PA', 'PC', 'TPU'].map(x => [x, x])));
   const objetivo = h('select', { id: 'f-obj' }, opciones([['equilibrio', 'Un poco de todo'], ['coste', 'Que cueste poco'], ['resistencia', 'Que aguante'], ['velocidad', 'Que salga pronto'], ['acabado', 'Que quede bonita']]));
   const receta = h('select', { id: 'f-rec' }, opciones([['equilibrada', 'Equilibrada'], ['rapida', 'Rápida'], ['economica', 'Económica'], ['fuerte', 'Resistente'], ['fina', 'Buen acabado']]));
   const lanzar = d => async e => { const b = e.currentTarget; b.disabled = true; try { recordar('impresora', maq.value); location.href = url({ id: (await enviar('api/impresiones', d())).id }); } catch (x) { toast(x.message); b.disabled = false; } }, comun = () => ({ pieza: pieza.value, impresora: maq.value, boquilla: boq.value });
-  $('lista').append(h('div', { class: 'proyecto' }, h('h1', {}, 'Imprimir')),
+  $('lista').append(h('div', { class: 'proyecto' }, h('h1', {}, 'Imprimir'), sinPiezas && h('p', {}, 'Abre y guarda un STL u OBJ en la ', h('a', { href: './' }, 'biblioteca'), ' para poder laminarlo.')),
     h('section', { class: 'imp-form' }, h('div', { class: 'imp-campos' }, campo('f-pieza', 'Pieza', pieza), campo('f-maq', 'Impresora', maq), campo('f-boq', 'Boquilla', boq), campo('f-mat', 'Material', mat)), impresoras,
-      h('div', { class: 'imp-dos' }, h('div', {}, h('h2', {}, 'Buscar la mejor forma'), h('p', { class: 'ayuda' }, 'Lamina varias posturas y ajustes, los prueba y elige.'), campo('f-obj', 'Lo que más importa', objetivo), h('button', { class: 'boton principal ancho', onclick: lanzar(() => ({ ...comun(), tipo: 'optimizar', materiales: [mat.value], objetivo: objetivo.value })) }, 'Buscar la mejor')),
-        h('div', {}, h('h2', {}, 'Laminar directamente'), h('p', { class: 'ayuda' }, 'Con la pieza tal como está en el archivo.'), campo('f-rec', 'Ajustes', receta), h('button', { class: 'boton ancho', onclick: lanzar(() => ({ ...comun(), tipo: 'laminar', material: mat.value, receta: receta.value })) }, 'Laminar y probar')),
+      h('div', { class: 'imp-dos' }, h('div', {}, h('h2', {}, 'Buscar la mejor forma'), h('p', { class: 'ayuda' }, 'Lamina varias posturas y ajustes, los prueba y elige.'), campo('f-obj', 'Lo que más importa', objetivo), h('button', { class: 'boton principal ancho', 'data-requiere-pieza': true, disabled: !pieza.value, onclick: lanzar(() => ({ ...comun(), tipo: 'optimizar', materiales: [mat.value], objetivo: objetivo.value })) }, 'Buscar la mejor')),
+        h('div', {}, h('h2', {}, 'Laminar directamente'), h('p', { class: 'ayuda' }, 'Con la pieza tal como está en el archivo.'), campo('f-rec', 'Ajustes', receta), h('button', { class: 'boton ancho', 'data-requiere-pieza': true, disabled: !pieza.value, onclick: lanzar(() => ({ ...comun(), tipo: 'laminar', material: mat.value, receta: receta.value })) }, 'Laminar y probar')),
         codigos.length > 0 && h('div', {}, h('h2', {}, 'Probar un G-code'), h('p', { class: 'ayuda' }, 'Uno que ya tengas en la biblioteca.'), campo('f-gcode', 'Archivo', gcode), h('button', { class: 'boton ancho', onclick: lanzar(() => ({ tipo: 'probar', gcode: gcode.value })) }, 'Probar')))),
     h('section', { class: 'bloque' }, h('h3', {}, 'Hechos'), hechos.length ? h('ul', { class: 'docs' }, hechos.map(t => { const [tono, v] = t.estado === 'error' ? ['mal', 'Error'] : VEREDICTO[t.veredicto] || ['', 'En marcha']; return h('li', {}, h('div', {}, h('a', { href: url({ id: t.id }) }, t.nombre), h('p', { class: 'ayuda' }, `${TIPO[t.tipo]}${t.segundos ? ` · ${duracion(t.segundos)} · ${es(t.gramos)} g · ${t.impresora || 'impresora sin indicar'}` : ''}`)), h('span', { class: `dato ${tono}` }, v)); })) : h('p', { class: 'ayuda' }, 'Aquí aparecerán los laminados y las pruebas.')));
+  pieza.onchange = () => { for (const b of document.querySelectorAll('[data-requiere-pieza]')) b.disabled = !pieza.value; };
   pedir('api/impresoras').then(r => impresoras.append(...r.impresoras.map(x => h('option', { value: x.nombre })))).catch(e => toast(e.message));
 }
 
@@ -53,7 +68,8 @@ function ficha(t, ver) {
   const repetir = o => async e => { e.currentTarget.disabled = true; try { location.href = url({ id: (await enviar('api/impresiones', { ...t.peticion, tipo: 'laminar', material: o.material, receta: o.receta, arriba: o.arriba, nombre: `${t.nombre} · ${o.nombre}` })).id }); } catch (x) { toast(x.message); } };
   $('ficha').replaceChildren(h('section', {}, h('h1', {}, t.nombre), h('p', { class: `imp-veredicto ${tono}` }, texto), p.problemas.length > 0 && h('ul', { class: 'imp-problemas' }, p.problemas.map(x => h('li', { class: x.nivel }, x.texto, x.capa && h('button', { class: 'enlace', onclick: () => ver.capa(x.capa, x.punto) }, `Ver la capa ${x.capa}`)))),
     h('div', { class: 'imp-cifras' }, [[duracion(p.segundos), 'de impresión'], [`${es(p.gramos)} g`, p.material || 'de plástico'], [euros(p.coste), 'de material']].map(([a, b]) => h('div', {}, h('strong', {}, a), h('span', {}, b)))),
-    t.tipo === 'probar' ? h('a', { class: 'boton ancho', href: `archivos/${t.objeto.split('/').map(encodeURIComponent).join('/')}`, download: true }, 'Descargar G-code') : h('a', { class: 'boton principal ancho', href: `api/impresiones/${t.id}/pieza.gcode`, download: true }, 'Descargar G-code')),
+    h('a', { class: p.veredicto === 'fallara' ? 'boton ancho' : 'boton principal ancho', href: t.descarga, download: true },
+      p.veredicto === 'fallara' ? 'G-code (fallaría — solo diagnóstico)' : 'Descargar G-code')),
   opciones && h('section', {}, h('h2', {}, `${opciones.length} formas comparadas`), h('ol', { class: 'imp-opciones' }, opciones.map((o, i) => h('li', { class: o.descarte ? 'descarte' : i ? '' : 'mejor' }, h('div', {}, h('strong', {}, `${o.nombre} · ${POSTURA[o.arriba]}`), h('span', { class: 'imp-nota' }, o.descarte ? '—' : o.nota)), h('p', {}, `${duracion(o.segundos)} · ${es(o.gramos)} g · ${euros(o.coste)} · ${o.material}${o.seguridad !== undefined ? ` · aguanta ×${es(o.seguridad)}` : ''}`), o.descarte && h('p', { class: 'mal' }, o.descarte), i > 0 && h('button', { class: 'enlace', onclick: repetir(o) }, 'Laminar esta'))))),
   f && h('section', {}, h('h2', {}, 'Ajustes'), h('dl', {}, dato('Impresora', `${f.impresora} · ${es(f.boquilla, 2)}`), dato('Filamento', f.filamento), dato('Receta', f.receta_nombre), dato('Postura', POSTURA[f.arriba]), dato('Capa', `${es(f.capa, 2)} mm`), dato('Paredes', f.paredes), dato('Relleno', `${es(f.relleno)} % ${f.patron}`), dato('Soportes', f.soportes ? `Sí, ${es(p.soporte)} % del plástico` : 'No')), h('p', { class: 'ayuda' }, `Perfil del fabricante: ${f.perfil}.`)),
   h('section', {}, h('h2', {}, 'Lo que hace la máquina'), h('dl', {}, dato('Capas', p.capas), dato('Boquilla y cama', `${p.boquilla_temp} / ${p.cama_temp} °C`), dato('Caudal máximo', `${es(p.caudal)}${p.caudal_max ? ` de ${es(p.caudal_max)}` : ''} mm³/s`), dato('Velocidad máxima', `${p.velocidad_max} mm/s`), dato('Apoyo en la cama', `${es(p.contacto, 0)} mm²`), dato('Retracciones', es(p.retracciones, 0)))),

@@ -91,5 +91,16 @@ export async function catalogo(raiz) {
     } catch { /* a medio crear */ }
   }
   prototipos.sort((a, b) => b.cuando - a.cuando);
-  return { prototipos, proyectos: proyectos.sort((a, b) => orden.compare(a.nombre, b.nombre)) };
+  // Las subidas y los modelos de OpenSCAD comparten carpeta y sufijo de contenido.
+  const piezas = [];
+  for (const e of await listar(path.join(raiz, '_piezas'))) {
+    if (!e.isFile() || !esMalla(e.name)) continue;
+    const ruta = `_piezas/${e.name}`, abs = path.join(raiz, ruta), info = await fs.stat(abs);
+    const ext = path.extname(e.name), base = path.basename(e.name, ext);
+    const codigo = base.match(/-([0-9a-f]{8})$/i)?.[1] || '';
+    const nombre = legible((codigo ? base.slice(0, -9) : base).replaceAll('_', ' ') || base);
+    piezas.push({ ruta, nombre, codigo, ext: ext.slice(1).toLowerCase(), bytes: info.size, cuando: info.mtimeMs, ...await detalles(abs, info) });
+  }
+  piezas.sort((a, b) => b.cuando - a.cuando || orden.compare(a.ruta, b.ruta));
+  return { piezas, prototipos, proyectos: proyectos.sort((a, b) => orden.compare(a.nombre, b.nombre)) };
 }

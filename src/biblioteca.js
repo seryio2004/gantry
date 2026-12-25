@@ -28,7 +28,7 @@ const urlMontaje = (v, a) => `?${new URLSearchParams({ montaje: v.carpeta, ...a 
 const urlSim = id => `?${new URLSearchParams({ simulacion: id })}`;
 
 export function iniciarBiblioteca({ abrirPieza, toast, taller, banco, modoImpresion }) {
-  let datos = { proyectos: [] }, abierta = '', turno = 0, volverA = './';
+  let datos = { proyectos: [], piezas: [] }, abierta = '', turno = 0, volverA = './';
   const nav = $('navegacion'), contenido = $('contenido'), buscar = $('buscar');
 
   // Enlaces normales (se pueden abrir en otra pestaña) que navegan sin recargar.
@@ -49,12 +49,16 @@ export function iniciarBiblioteca({ abrirPieza, toast, taller, banco, modoImpres
   }
 
   function pintarNavegacion(p, actual) {
-    const proyectos = h('div', { class: 'nav-proyectos' }, h('h2', {}, 'Proyectos'), datos.proyectos.map(x => enlace(urlVersion(x, { id: x.actual }), { 'aria-current': x === p ? 'true' : null }, x.nombre)));
+    nav.replaceChildren();
+    if (!datos.proyectos.length) return;
+    if (datos.piezas.length) nav.append(enlace('?piezas', { 'aria-current': p ? null : 'page' }, 'Piezas recientes'));
+    const proyectos = h('div', { class: p ? 'nav-proyectos' : null }, h('h2', {}, 'Proyectos'), datos.proyectos.map(x => enlace(urlVersion(x, { id: x.actual }), { 'aria-current': x === p ? 'true' : null }, x.nombre)));
+    if (!p) { nav.append(proyectos); return; }
     const versiones = h('div', { class: 'nav-versiones' }, h('h2', {}, 'Versiones'), p.versiones.map(v => enlace(urlVersion(p, v), { 'aria-current': v === actual ? 'page' : null },
       h('span', { class: 'nav-version' }, v.nombre, v.id === p.actual && h('em', {}, 'actual')), estado(v))));
     // En el móvil las dos listas pasan a ser desplegables.
     const elegir = (rotulo, opciones, valor, alCambiar) => h('label', { class: 'nav-movil' }, rotulo, h('select', { onchange: e => alCambiar(e.target.value) }, opciones.map(([v, t]) => h('option', { value: v, selected: v === valor }, t))));
-    nav.replaceChildren(proyectos, versiones,
+    nav.append(proyectos, versiones,
       elegir('Proyecto', datos.proyectos.map(x => [x.id, x.nombre]), p.id, id => ir(urlVersion({ id }, { id: datos.proyectos.find(x => x.id === id).actual }))),
       elegir('Versión', p.versiones.map(v => [v.id, `${v.nombre}${v.id === p.actual ? ' (actual)' : ''} · ${ESTADOS[v.estado] || v.estado || 'sin describir'}`]), actual?.id, id => ir(urlVersion(p, { id }))));
   }
@@ -121,11 +125,15 @@ export function iniciarBiblioteca({ abrirPieza, toast, taller, banco, modoImpres
         p.docs.length && seccion('Documentos del proyecto', listaDocs(p.docs, p.docs)),
         p.archivo.length && cajon(p.archivo, 'Modelos anteriores sin versión conocida.'),
       ].filter(Boolean),
-      h('p', { class: 'ruta' }, 'Carpeta: ', h('code', {}, `/srv/storage/3d/${v.carpeta}`)));
+      h('p', { class: 'ruta' }, 'Carpeta: ', h('code', {}, v.carpeta)));
   }
 
   function pintarBusqueda() {
     const palabras = sinTildes(buscar.value).split(/\s+/).filter(Boolean), piezas = [], gcode = [], donde = new Map();
+    for (const a of datos.piezas) {
+      const texto = sinTildes(`${a.nombre} ${a.ruta}`);
+      if (palabras.every(t => texto.includes(t))) { piezas.push(a); donde.set(a, 'Piezas recientes'); }
+    }
     for (const p of datos.proyectos) for (const v of [...p.versiones, { nombre: 'archivo', modelos: [], camas: [], gcode: [], docs: [], archivo: p.archivo }]) for (const a of todos(v)) {
       if (!esMalla(a) && a.ext !== 'gcode') continue;
       const texto = sinTildes(`${a.nombre} ${a.codigo} ${p.nombre} ${v.nombre}`);
@@ -134,7 +142,7 @@ export function iniciarBiblioteca({ abrirPieza, toast, taller, banco, modoImpres
       (esMalla(a) ? piezas : gcode).push(a);
     }
     const total = piezas.length + gcode.length;
-    contenido.replaceChildren(h('div', { class: 'proyecto' }, h('h1', {}, total ? `${total} ${total === 1 ? 'resultado' : 'resultados'}` : 'Sin resultados'), h('p', {}, total ? `Para «${buscar.value.trim()}», en todos los proyectos.` : `Nada coincide con «${buscar.value.trim()}». Prueba con el nombre de la pieza, la versión o el código.`)),
+    contenido.replaceChildren(h('div', { class: 'proyecto' }, h('h1', {}, total ? `${total} ${total === 1 ? 'resultado' : 'resultados'}` : 'Sin resultados'), h('p', {}, total ? `Para «${buscar.value.trim()}», en la biblioteca.` : `Nada coincide con «${buscar.value.trim()}». Prueba con el nombre de la pieza, la versión o el código.`)),
       ...[piezas.length && seccion('Piezas', cuadricula(piezas, a => donde.get(a))), gcode.length && seccion('G-code', listaGcode(gcode, a => donde.get(a)))].filter(Boolean));
   }
 
@@ -176,7 +184,7 @@ export function iniciarBiblioteca({ abrirPieza, toast, taller, banco, modoImpres
     // Los G-code de esta misma pieza; si no hay, los de toda la versión.
     const enArchivo = v?.archivo.includes(a), propios = v && a.codigo ? [...v.gcode, ...(enArchivo ? v.archivo.filter(x => x.ext === 'gcode') : [])].filter(g => g.codigo.startsWith(a.codigo)) : [];
     const gcode = propios.length || enArchivo || !v ? propios : v.gcode;
-    $('imprimir').hidden = !esMalla(a); $('imprimir-mejor').href = `impresion.html?${new URLSearchParams({ pieza: a.ruta })}`;
+    $('imprimir').hidden = !esMalla(a); $('imprimir-mejor').hidden = false; $('imprimir-mejor').href = `impresion.html?${new URLSearchParams({ pieza: a.ruta })}`;
     $('imprimir-lista').replaceChildren(...gcode.map(g => h('a', { class: 'gcode-enlace', href: `archivos/${codificar(g.ruta)}`, download: true }, h('strong', {}, g.nombre), h('span', {}, [g.codigo, g.minutos && duracion(g.minutos), g.gramos && `${g.gramos.toLocaleString('es-ES', { maximumFractionDigits: 1 })} g`].filter(Boolean).join(' · ')))));
   }
 
@@ -213,7 +221,7 @@ export function iniciarBiblioteca({ abrirPieza, toast, taller, banco, modoImpres
     if (!datosM) { toast('Ese montaje ya no está en la carpeta 3d.'); ir('./', true); return false; }
     const a = datosM.animaciones?.find(x => x.id === animId) || datosM.animaciones?.[0];
     modoImpresion(); document.body.dataset.vista = 'visor'; volverA = e ? urlVersion(e.p, e.v) : './'; abierta = '';
-    $('titulo').textContent = a?.nombre || 'Montaje'; document.title = `${$('titulo').textContent} · ${e?.v.nombre || 'Visor 3D'}`;
+    $('titulo').textContent = a?.nombre || 'Montaje'; document.title = `${$('titulo').textContent} · ${e?.v.nombre || 'Gantry'}`;
     $('subtitulo').textContent = e ? `${e.p.nombre} · ${e.v.nombre}` : 'Piezas colocadas a mano'; $('descargar').hidden = true;
     if (e) pintarHermanas(e.p, e.v, null, a?.id); else $('hermanas').hidden = true;
     $('viewport').classList.add('cargando');
@@ -222,8 +230,13 @@ export function iniciarBiblioteca({ abrirPieza, toast, taller, banco, modoImpres
     finally { if (mio === turno) $('viewport').classList.remove('cargando'); }
   }
   async function cargarSubida(ruta) {
-    const mio = ++turno, nombre = ruta.split('/').pop().replace(/-[0-9a-f]{8}\.(stl|obj)$/i, ''); modoImpresion(); banco.cerrar(); document.body.dataset.vista = 'visor'; volverA = './';
-    $('titulo').textContent = nombre; $('subtitulo').textContent = 'Archivo subido'; $('descargar').href = `archivos/${codificar(ruta)}`; $('descargar').hidden = false; $('imprimir').hidden = false; $('imprimir-lista').replaceChildren(); $('imprimir-mejor').href = `impresion.html?${new URLSearchParams({ pieza: ruta })}`; for (const k of ['hermanas', 'nota']) $(k).hidden = true;
+    const mio = ++turno, pieza = datos.piezas.find(a => a.ruta === ruta), nombre = pieza?.nombre || ruta.split('/').pop();
+    modoImpresion(); banco.cerrar(); document.body.dataset.vista = 'visor'; volverA = '?piezas'; document.title = `${nombre} · Gantry`;
+    $('titulo').textContent = nombre; $('subtitulo').textContent = ['Piezas recientes', pieza?.codigo].filter(Boolean).join(' · ');
+    $('descargar').href = `archivos/${codificar(ruta)}`; $('descargar').hidden = false;
+    $('imprimir').hidden = false; $('imprimir-lista').replaceChildren(); $('imprimir-mejor').hidden = false;
+    $('imprimir-mejor').href = `impresion.html?${new URLSearchParams({ pieza: ruta })}`;
+    for (const k of ['hermanas', 'nota']) $(k).hidden = true;
     const r = await fetch(`archivos/${codificar(ruta)}`); if (!r.ok) throw new Error('Esa pieza subida ya no está.');
     const b = await r.arrayBuffer(); if (mio !== turno) return false;
     abrirPieza(b, ruta.split('/').pop(), peso(b.byteLength)); abierta = ruta; taller.prepararPieza(ruta); return true;
@@ -245,7 +258,7 @@ export function iniciarBiblioteca({ abrirPieza, toast, taller, banco, modoImpres
   const deBanco = () => datos.proyectos.find(p => p.versiones.some(v => v.montaje?.anclaje)) || datos.proyectos[0];
   const candidatos = () => [...datos.prototipos || [], ...datos.proyectos.flatMap(p => p.versiones.filter(v => v.montaje?.anclaje))];
   function verBanco(q) {
-    turno++; taller.cancelar(); modoImpresion(); abierta = ''; document.body.dataset.vista = 'visor'; document.title = 'Banco de pruebas · Visor 3D';
+    turno++; taller.cancelar(); modoImpresion(); abierta = ''; document.body.dataset.vista = 'visor'; document.title = 'Banco de pruebas · Gantry';
     const p = deBanco(); volverA = p ? urlVersion(p, { id: p.actual }) : './'; $('titulo').textContent = 'Banco de pruebas'; $('subtitulo').textContent = 'La misma correa tira de todos hasta que ceden'; $('descargar').hidden = true;
     $('viewport').classList.remove('cargando'); banco.abrir(q, candidatos()).catch(e => { console.error(e); toast('No se pudo abrir el banco de pruebas.'); });
   }
@@ -275,11 +288,20 @@ export function iniciarBiblioteca({ abrirPieza, toast, taller, banco, modoImpres
     }
     turno++; taller.cancelar(); $('viewport').classList.remove('cargando');
     document.body.dataset.vista = 'biblioteca';
-    if (!datos.proyectos.length) { nav.replaceChildren(); contenido.replaceChildren(h('p', { class: 'vacio' }, 'No hay proyectos en la carpeta 3d.')); return; }
+    buscar.value = '';
+    if (!datos.proyectos.length || (q.has('piezas') && datos.piezas.length)) {
+      pintarNavegacion();
+      const titulo = datos.piezas.length ? 'Piezas recientes' : 'Biblioteca';
+      document.title = `${titulo} · Gantry`;
+      contenido.replaceChildren(h('div', { class: 'proyecto' }, h('h1', {}, titulo)), datos.piezas.length
+        ? cuadricula(datos.piezas)
+        : h('div', { class: 'vacio' }, h('p', {}, 'La biblioteca está vacía. Abre un STL u OBJ para empezar.'), h('button', { class: 'boton', onclick: () => $('upload').click() }, 'Abrir archivo')));
+      scrollTo(0, 0); return;
+    }
     const porId = id => datos.proyectos.find(x => x.id === id);
     const p = porId(q.get('proyecto')) || porId(recordar('proyecto')) || datos.proyectos.reduce((a, b) => b.versiones.length > a.versiones.length ? b : a);
     const v = p.versiones.find(x => x.id === (q.get('version') || p.actual)) || p.versiones.find(x => x.id === p.actual);
-    recordar('proyecto', p.id); document.title = `${p.nombre} · Visor 3D`; buscar.value = '';
+    recordar('proyecto', p.id); document.title = `${p.nombre} · Gantry`;
     pintarVersion(p, v); scrollTo(0, 0);
   }
 
@@ -312,6 +334,7 @@ export function iniciarBiblioteca({ abrirPieza, toast, taller, banco, modoImpres
     /** Todas las piezas para comparar, y cuáles son la misma en otras versiones. */
     otrasPiezas(ruta) {
       const yo = buscarRuta(ruta), clave = a => sinTildes(a.nombre).replace(/[^a-z]+[a-z0-9]?$/, '').trim(), todas = [];
+      for (const a of datos.piezas) if (a.ruta !== ruta) todas.push({ ruta: a.ruta, nombre: a.nombre, donde: 'Piezas recientes' });
       for (const p of datos.proyectos) for (const v of p.versiones) for (const a of v.modelos) if (esMalla(a) && a.ruta !== ruta) todas.push({ ruta: a.ruta, nombre: a.nombre, donde: v.nombre, p });
       return { propia: yo ? `${yo.a.nombre} · ${yo.v?.nombre || ''}` : $('titulo').textContent, grupos: { todas, parecidas: new Set(yo ? todas.filter(x => x.p === yo.p && clave(x) === clave(yo.a)).map(x => x.ruta) : []) } };
     },
@@ -320,10 +343,21 @@ export function iniciarBiblioteca({ abrirPieza, toast, taller, banco, modoImpres
     // Cambia la dirección sin recargar la pieza, para poder compartir lo que se está viendo.
     marcarSimulacion(id, objeto) { if (id) history.pushState(null, '', urlSim(id)); else if (location.search.includes('simulacion=') && objeto) history.replaceState(null, '', /\.(stl|obj)$/i.test(objeto) ? urlPieza({ ruta: objeto }) : `?${new URLSearchParams({ montaje: objeto })}`); },
     archivoPropio(nombre, archivo) {
-      turno++; abierta = ''; taller.prepararPieza('', archivo); document.body.dataset.vista = 'visor'; document.title = `${nombre} · Visor 3D`;
+      turno++; abierta = ''; taller.prepararPieza('', archivo); document.body.dataset.vista = 'visor'; document.title = `${nombre} · Gantry`;
       $('viewport').classList.remove('cargando');
       $('titulo').textContent = nombre; $('subtitulo').textContent = 'Archivo de este dispositivo';
-      for (const id of ['descargar', 'hermanas', 'imprimir', 'nota']) $(id).hidden = true;
+      for (const id of ['descargar', 'hermanas', 'imprimir-mejor', 'nota']) $(id).hidden = true;
+      $('imprimir').hidden = !archivo;
+      if (!archivo) return;
+      const mio = turno;
+      $('imprimir-lista').replaceChildren(h('button', { class: 'boton principal ancho', onclick: async e => {
+        const boton = e.currentTarget; boton.disabled = true;
+        try {
+          const r = await fetch(`api/piezas/${encodeURIComponent(archivo.name)}`, { method: 'PUT', body: archivo }), d = await r.json();
+          if (!r.ok) throw new Error(d.error);
+          if (mio === turno) location.href = `impresion.html?${new URLSearchParams({ pieza: d.ruta })}`;
+        } catch (err) { toast(err.message); boton.disabled = false; }
+      } }, 'Guardar y laminar el original'));
     },
   };
 }

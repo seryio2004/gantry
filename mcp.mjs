@@ -7,7 +7,7 @@ import * as est from './estudios.mjs';
 import { HERRAMIENTAS as DE_IMPRESION, usar as usarImpresion } from './mcp-impresion.mjs';
 import { readFileSync } from 'node:fs';
 
-const RAIZ = path.resolve(process.env.MODELOS || '/modelos'), WEB = (process.env.URL_PUBLICA || 'http://localhost:8080').replace(/\/$/, '');
+const RAIZ = path.resolve(process.env.MODELOS || '/modelos'), WEB = (process.env.URL_PUBLICA || 'http://127.0.0.1:8094').replace(/\/$/, '');
 const obj = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const ZONA = {
   type: 'object', description: 'Zona de la superficie, en mm y en las coordenadas del STL. Si pones varias claves se cumplen todas a la vez (intersección).',
@@ -64,7 +64,7 @@ const HERRAMIENTAS = [
       cabeza: { type: 'number' }, cuello: { type: 'number' }, hueco: { type: 'number' }, material: MATERIAL, precision: { enum: ['rapida', 'normal'] },
     }, ['versiones']),
   },
-  { name: 'upload_part', description: `Save an STL or OBJ for simulation and return its library path. For files above ~200 KB prefer «curl -T part.stl ${WEB}/api/piezas/part.stl».`, inputSchema: obj({ nombre: { type: 'string', description: 'Filename with extension, e.g. bracket.stl' }, datos: { type: 'string', description: 'Base64 file contents.' } }, ['nombre', 'datos']) },
+  { name: 'upload_part', description: `Save an STL or OBJ and return its library path. The MCP JSON request is limited to 512 KiB including Base64. For files above ~350 KB before encoding, use the CLI or «curl -T part.stl ${WEB}/api/piezas/part.stl».`, inputSchema: obj({ nombre: { type: 'string', description: 'Filename with extension, e.g. part.stl' }, datos: { type: 'string', description: 'Base64 file contents.' } }, ['nombre', 'datos']) },
   { name: 'inspect_faces', description: 'List part faces sorted by area with a surface point, normal direction, and bounding box. Call before defining load/support zones.', inputSchema: obj({ pieza: { type: 'string' } }, ['pieza']), annotations: { readOnlyHint: true } },
   { name: 'compare_parts', description: 'Run the same FEA load case across multiple parts or revisions and generate a comparison report (zones mapped from the first part).', inputSchema: obj({ nombre: { type: 'string' }, piezas: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 10 }, fijar: { type: 'array', items: ZONA }, cargas: { type: 'array', items: { type: 'object' } }, material: MATERIAL, capas: CAPAS, precision: { enum: ['rapida', 'normal', 'fina'] }, rotura: { type: 'boolean' } }, ['piezas', 'fijar', 'cargas']) },
   { name: 'get_validation', description: 'Return solver versions and all 45 validation benchmarks against analytical formulas, CalculiX, and Akantu.', inputSchema: obj({}), annotations: { readOnlyHint: true } },
@@ -176,18 +176,22 @@ async function usar(nombreRaw, a = {}) {
   }
   if (nombre === 'list_parts') {
     const l = [], q = (a.proyecto || '').toLowerCase();
-    for (const p of (await catalogo(RAIZ)).proyectos) {
+    const { proyectos, piezas } = await catalogo(RAIZ);
+    const fila = m => `- ${m.ruta}${m.mm ? ` · ${m.mm.join(' × ')} mm` : ''}`;
+    const recientes = piezas.filter(m => `${m.ruta} ${m.nombre}`.toLowerCase().includes(q));
+    if (recientes.length) l.push('# Piezas recientes', ...recientes.map(fila));
+    for (const p of proyectos) {
       if (q && !`${p.id} ${p.nombre}`.toLowerCase().includes(q)) continue;
       l.push(`# ${p.nombre} (${p.id})${p.impresora ? ` · ${p.impresora}` : ''}`);
       for (const v of p.versiones) {
         l.push(`## ${v.carpeta}${v.id === p.actual ? ' (actual)' : ''} · ${v.estado} · ${v.resumen}`);
-        for (const m of v.modelos.filter(x => esMalla(x.ruta))) l.push(`- ${m.ruta}${m.mm ? ` · ${m.mm.join(' × ')} mm` : ''}`);
+        for (const m of v.modelos.filter(x => esMalla(x.ruta))) l.push(fila(m));
         const an = v.montaje?.animaciones?.filter(x => x.claves); if (an?.length) l.push(`- montaje: ${an.map(x => `${x.id} (${x.nombre})`).join(', ')}`);
         if (v.ensayos?.length) l.push(`- ensayos: ${v.ensayos.map(x => `${x.id} (${x.nombre})`).join(', ')}`);
       }
     }
     const ps = await proto.listar(); if (ps.length && !q) l.push('# Prototipos', ...ps.map(p => `- _prototipos/${p.id} · ${p.nombre} · ${p.resumen}`));
-    return solo(l.join('\n') || 'Ningún proyecto coincide.');
+    return solo(l.join('\n') || (q ? 'Ningún proyecto o pieza coincide.' : 'La biblioteca está vacía.'));
   }
   throw new sim.Invalida(`No existe la herramienta «${nombre}».`);
 }

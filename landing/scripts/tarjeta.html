@@ -1,15 +1,30 @@
-<!doctype html><meta charset="utf-8"><title>tarjeta</title>
-<!-- Lo abre imagenes.mjs: imagen social de 1200 × 630, con la misma pieza y el titular de entrada. -->
+<!doctype html><meta charset="utf-8"><base href="/"><title>tarjeta</title>
+<!-- Lo abre imagenes.mjs: imagen social de 1200 × 630, con la pieza al tope de carga y el mapa de CalculiX.
+     El titular va arriba porque X pone una etiqueta sobre la esquina inferior izquierda. -->
 <style>
   @font-face { font-family: Marca; src: url(/src/fuentes/f1.woff2); }
   @font-face { font-family: Titular; src: url(/src/fuentes/f2.woff2); font-weight: 800; }
+  @font-face { font-family: Mono; src: url(/src/fuentes/f3.woff2); font-weight: 500; }
   * { box-sizing: border-box; margin: 0; }
-  body { width: 1200px; height: 630px; display: grid; grid-template-columns: 580px 572px; gap: 0; padding: 24px; background: #ECE7DB; color: #0C0B0A; overflow: hidden; }
-  div { display: flex; flex-direction: column; justify-content: space-between; padding: 24px 24px 20px 24px; }
-  p { font: 34px/1 Marca; }
-  h1 { font: 800 68px/70px Titular; letter-spacing: -0.02em; }
-  figure { border: 1px solid #0C0B0A; border-radius: 8px; padding: 12px; background: #D9D2C1; box-shadow: 0 3px 0 #0C0B0A; height: 579px; }
-  img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 4px; background: #0C0B0A; }
+  body { position: relative; width: 1200px; height: 630px; background: #0C0B0A; color: #ECE7DB; overflow: hidden; }
+  canvas { position: absolute; left: 420px; top: -10px; width: 720px; height: 617px; }
+  p, h1 { position: absolute; }
+  .marca { left: 48px; top: 36px; font: 30px/1 Marca; }
+  h1 { left: 45px; top: 96px; font: 800 90px/88px Titular; letter-spacing: -0.02em; }
+  h1 em { color: #FF4A12; font-style: normal; }
+  .rotulo { right: 36px; bottom: 28px; font: 500 20px/24px Mono; }
 </style>
-<div><p>GANTRY</p><h1>Diseña y prueba piezas antes de imprimirlas.</h1></div>
-<figure><img src="/src/pieza-inicial.png"></figure>
+<canvas id="c"></canvas>
+<p class="marca">GANTRY</p>
+<h1>Rómpela<br>antes de<br><em>imprimirla.</em></h1>
+<p class="rotulo" id="r"></p>
+<script type="module">
+  import { crearVisor3D } from '/src/visor3d.js';
+  const { pieza, tension } = await (await fetch('/datos/dossier.json')).json();
+  // El tope del mando de Carga: donde la tensión del informe alcanza la resistencia del plástico.
+  const kg = Math.floor((pieza.carga_objetivo_kg * tension.resistencia) / tension.tension);
+  document.querySelector('#r').textContent = `${kg} kg · CalculiX · deformación ×36`;
+  const v = crearVisor3D(document.querySelector('#c'), { dimensiones: pieza.dimensiones_mm, tension, kgInforme: pieza.carga_objetivo_kg });
+  v.setCarga(kg);
+  await v.verEnsayo();
+</script>

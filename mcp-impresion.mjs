@@ -43,7 +43,8 @@ function resumen(t, WEB) {
     l.push('', `Mejores de ${r.opciones.length} combinaciones laminadas (nota sobre 100):`, ...r.opciones.slice(0, 6).map((o, i) => `${i + 1}. ${o.nombre}, ${o.material}, ${POSTURA[o.arriba]}: nota ${o.nota} · ${duracion(o.segundos)} · ${es(o.gramos)} g · ${es(o.coste.toFixed(2))} €${o.seguridad !== undefined ? ` · aguanta ${es(o.seguridad)} veces la carga` : ''}${o.descarte ? ` · descartada: ${o.descarte}` : ''}`));
     l.push(...r.avisos.map(a => `Aviso: ${a}`));
   }
-  l.push('', `G-code: ${t.tipo === 'probar' ? t.objeto : `${WEB}/api/impresiones/${t.id}/pieza.gcode`}`, ...p.limites); return l.join('\n');
+  const rotulo = p.veredicto === 'fallara' ? 'G-code (fallaría — solo diagnóstico)' : 'G-code';
+  l.push('', `${rotulo}: ${WEB}/${t.descarga}`, ...p.limites); return l.join('\n');
 }
 const solo = texto => ({ content: [{ type: 'text', text: texto }] });
 async function conImagen(texto, pieza, arriba, mal) {
@@ -55,7 +56,12 @@ async function responder(id, { WEB, ESPERA }) {
   return conImagen(resumen(t, WEB), t.resultado?.ficha && t.objeto, t.resultado?.ficha?.arriba, t.estado === 'error');
 }
 export async function usar(nombre, a, ctx) {
-  const lanzar = async tipo => responder((await imp.crear({ ...a, tipo, origen: 'agente' })).id, ctx);
+  const lanzar = async tipo => {
+    if (tipo !== 'probar' && Object.hasOwn(a, 'soportes')) {
+      throw new Invalida('«soportes» debe ir dentro de ajustes: { "ajustes": { "soportes": "si" } }. Usa "no" para desactivarlos.');
+    }
+    return responder((await imp.crear({ ...a, tipo, origen: 'agente' })).id, ctx);
+  };
   if (nombre === 'slice_part' || nombre === 'laminar') return lanzar('laminar');
   if (nombre === 'check_gcode' || nombre === 'probar_gcode') return lanzar('probar');
   if (nombre === 'optimize_print' || nombre === 'optimizar_impresion') return lanzar('optimizar');

@@ -5,17 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Gantry · Diseña y prueba piezas antes de imprimirlas</title>
   <meta name="description" content="Gantry es un taller 3D local para tu agente de IA. Diseña la pieza, prueba cuánto se dobla y detecta fallos de impresión antes de gastar filamento." />
+  <link rel="canonical" href="./" vite-ignore />
   <meta property="og:type" content="website" />
+  <meta property="og:url" content="./" />
   <meta property="og:title" content="Gantry · Diseña y prueba piezas antes de imprimirlas" />
   <meta property="og:description" content="Un taller 3D local para tu agente de IA. Gira la escuadra, ponle peso y mira qué fallo encuentra antes de imprimirla." />
-  <meta property="og:image" content="./og-gantry.png" />
+  <meta property="og:image" content="./og-gantry-2.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Escuadra para un estante en 3D junto al titular «Diseña y prueba piezas antes de imprimirlas.»" />
+  <meta property="og:image:alt" content="Escuadra de estante bajo {{kg_tope}} kg con el mapa de tensiones de CalculiX y el lema Rómpela antes de imprimirla." />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="./og-gantry.png" />
+  <meta name="twitter:title" content="Gantry · Diseña y prueba piezas antes de imprimirlas" />
+  <meta name="twitter:description" content="Un taller 3D local para tu agente de IA. Gira la escuadra, ponle peso y mira qué fallo encuentra antes de imprimirla." />
+  <meta name="twitter:image" content="./og-gantry-2.png" />
+  <meta name="twitter:image:alt" content="Escuadra de estante bajo {{kg_tope}} kg con el mapa de tensiones de CalculiX y el lema Rómpela antes de imprimirla." />
   <meta name="theme-color" content="#ECE7DB" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230C0B0A'/%3E%3Cpath fill='%23ECE7DB' d='M7 6h18v4.5H11.5V26H7z'/%3E%3Cpath fill='%23FF4A12' d='M20 10.5h5L11.5 24v-5z'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./favicon.png" />
+  <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230C0B0A'/%3E%3Cpath fill='%23ECE7DB' d='M7 6h18v4.5H11.5V26H7z'/%3E%3Cpath fill='%23FF4A12' d='M20 10.5h5L11.5 24v-5z'/%3E%3C/svg%3E" />
   <link rel="preload" href="/src/fuentes/f1.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/src/fuentes/f2.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/src/fuentes/f3.woff2" as="font" type="font/woff2" crossorigin />
@@ -76,13 +82,14 @@
 
     <div class="franja">
       <div class="mando mando-pieza" data-de="pieza">
-        <p id="pista-giro"><span id="pista-texto">Arrastra para girar</span> <span class="punto" aria-hidden="true">·</span> <span>Prueba cuánto se dobla en Carga</span></p>
+        <button type="button" class="tecla" id="m-tope"><svg viewBox="0 0 20 34" width="10" height="17" aria-hidden="true"><path d="M8 0h4v20h7L10 34 1 20h7z" fill="#FF4A12" /></svg>Ponle {{kg_tope}} kg</button>
+        <p id="pista-texto">Arrastra para girar</p>
       </div>
       <div class="mando" data-de="carga">
         <div class="ajuste">
           <p class="fila"><label for="m-peso">Peso sobre el estante</label><output for="m-peso" id="v-peso">{{kg}} kg</output></p>
           <input type="range" id="m-peso" min="0" max="{{kg_tope}}" step="1" value="{{kg}}" />
-          <p class="escala" aria-hidden="true"><span style="--p:0">0</span><span style="--p:{{margen_kg}}"><span class="ancho">objetivo </span>{{kg}}</span><span style="--p:100">{{kg_tope}} kg</span></p>
+          <p class="escala" aria-hidden="true"><span style="--p:0"></span><span style="--p:{{margen_kg}}"><span class="ancho">objetivo </span>{{kg}}</span><span style="--p:100">{{kg_tope}} kg</span></p>
         </div>
         <div class="lectura">
           <p class="fila"><span>Desplazamiento máximo estimado</span> <strong class="cifra" id="v-mueve">{{mueve2}} mm</strong></p>
@@ -279,6 +286,7 @@
       <p>La trayectoria de la capa {{capa}} es la misma en los dos archivos. Cambia lo que hay debajo: los apoyos terminan en la capa 47.</p>
       <p>{{limite_gcode}}</p>
       <p class="descargas">Trayectorias comprimidas: <a href="./datos/malo.gcode.gz" download>sin apoyos</a> <a href="./datos/bueno.gcode.gz" download>con apoyos</a></p>
+      <p class="nota">Son segmentos binarios compactos para este visor, no G-code para la impresora.</p>
     </div>
     <div class="columna fija">
       <div class="placa">
@@ -297,9 +305,24 @@
   </section>
 
   <section class="ficha una" data-ficha="integracion" hidden>
+    <h2>Integración</h2>
+    <section class="placa boceto" aria-labelledby="boceto">
+      <div class="columna">
+        <h3 id="boceto">De un dibujo a una pieza</h3>
+        <p>Haz una foto a tu boceto en papel y pásasela a un agente con visión. Con la skill <strong>gantry-sketch</strong> lee el dibujo y llama a Gantry para modelar la pieza, ensayarla, laminarla y revisar el G&#8209;code.</p>
+        <p class="nota">Esta web enseña un caso ya calculado y no recibe fotos. Eso ocurre en tu agente, con Gantry instalado en local.</p>
+        <a class="tecla" href="https://github.com/seryio2004/gantry/blob/main/skills/gantry-sketch/SKILL.md">Ver gantry-sketch en GitHub</a>
+      </div>
+      <ol class="pasos">
+        <li><strong>Tu agente</strong> <span>lee la foto del boceto</span></li>
+        <li><strong>OpenSCAD</strong> <span>modela con medidas editables</span></li>
+        <li><strong>CalculiX</strong> <span>calcula dónde sufre</span></li>
+        <li><strong>ElegooSlicer</strong> <span>la lamina para tu impresora</span></li>
+        <li><strong>Gantry</strong> <span>revisa el G-code capa a capa</span></li>
+      </ol>
+    </section>
     <div class="dos">
       <div class="columna">
-        <h2>Integración</h2>
         <h3>Instalarlo</h3>
         <p>Hace falta Docker con Compose. Con la configuración por defecto de <a href="https://github.com/seryio2004/gantry/blob/main/compose.yaml">compose.yaml</a> arranca en local en <code>http://127.0.0.1:8094</code> guardando los archivos en <code>./data</code>:</p>
         <pre class="codigo"><code>git clone https://github.com/seryio2004/gantry.git
@@ -344,7 +367,7 @@ docker compose up -d --build</code></pre>
       </tbody>
     </table>
     <div class="titulo-codigo separado"><h3 id="skill">SKILL.md completo, {{skill}}</h3><span class="acciones"><a href="https://github.com/seryio2004/gantry/blob/main/skills/{{skill}}/SKILL.md">Ver en GitHub</a> <button type="button" class="tecla" data-copiar="skill">Copiar SKILL.md</button></span></div>
-    <p>Es el archivo que lee el agente antes de elegir ajustes. Para pasar de la foto de un dibujo a mano a una pieza ensayada y laminada con todo el MCP, incluye también la skill <a href="https://github.com/seryio2004/gantry/blob/main/skills/gantry-sketch/SKILL.md">gantry-sketch</a>.</p>
+    <p>Es el archivo que lee el agente antes de elegir ajustes.</p>
     <article class="skill">
 <!--tabla:skill_antes-->
       <p class="filtro"><label for="a-sintoma">Síntoma</label> <input type="search" id="a-sintoma" placeholder="hilos, esquinas, no encaja" autocomplete="off" /> <span id="a-sintoma-n" role="status"></span></p>

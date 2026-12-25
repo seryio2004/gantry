@@ -34,16 +34,33 @@ No mandes nada a la impresora: descargar e imprimir lo decide la persona.
 4. **El material.** El PETG es menos rígido que el PLA y cede antes de partir. ABS y ASA aguantan más calor, pero se alabean sin cámara cerrada.
 5. **El relleno.** Pasado el 40 % suma sobre todo tiempo y plástico.
 
+## Argumentos de `slice_part`
+
+En `slice_part`, pasa `arriba`, `giro` y `copias` en la raíz. Los soportes van dentro de `ajustes`, también en `optimize_print`. Usa la ruta que devuelva `upload_part` o `model_part`. Estos son los argumentos completos de `slice_part` para la escuadra del ejemplo con apoyos.
+
+```json
+{
+  "pieza": "_piezas/shelf-bracket-5fb0b750.stl",
+  "arriba": "y",
+  "giro": 0,
+  "copias": 1,
+  "receta": "fuerte",
+  "ajustes": { "soportes": "si" }
+}
+```
+
+Para comparar sin apoyos, cambia solo ese campo a `"ajustes": { "soportes": "no" }`. Si falla, usa el G-code únicamente para el diagnóstico.
+
 ## Avisos de la prueba
 
 | Aviso | Qué hacer, en este orden |
 |---|---|
-| Zona en el aire | Otra postura; `soportes: "si"`; `"arbol"` si estropea una cara visible |
+| Zona en el aire | Prueba otra postura y luego activa `ajustes.soportes` con `"si"` o `"arbol"` si afecta a una cara visible |
 | Voladizo | Si está sujeto por los dos lados es un puente y hasta unos 20 mm suele salir. Si cuelga, soportes o un chaflán de 45° en el modelo |
-| Poco agarre o vuelco | `borde: 5`; tumbarla; ensanchar la base |
-| Caudal excesivo | `velocidad: 80`, o una capa más fina |
+| Poco agarre o vuelco | `ajustes.borde: 5`; tumbarla; ensanchar la base |
+| Caudal excesivo | `ajustes.velocidad: 80`, o una capa más fina |
 | Capa que dura poco | `copias: 2`, o bajar la velocidad |
-| Cama fría | Fija `cama`: PLA 60, PETG 70–80, ABS y ASA 90–100 |
+| Cama fría | Fija `ajustes.cama`: PLA 60, PETG 70–80, ABS y ASA 90–100 |
 | No cabe | Girar 45° con `giro`; partirla y unirla con tornillos |
 
 ## Defectos en piezas ya impresas
@@ -52,16 +69,16 @@ Pide una foto o una descripción, el material y los ajustes. Cambia **una cosa c
 
 | Defecto | Causa más probable | Primera prueba |
 |---|---|---|
-| Hilos entre partes | Filamento húmedo o boquilla muy caliente | Secar el filamento; `temperatura` −10 |
-| Capas que se separan | Frío, corriente de aire o demasiado ventilador | `temperatura` +10; tapar la impresora |
-| Esquinas levantadas | Se contrae al enfriar | `borde: 8`; limpiar la cama con alcohol |
-| Falta material a rachas | Caudal alto o boquilla sucia | `velocidad: 70`; limpiar la boquilla |
+| Hilos entre partes | Filamento húmedo o boquilla muy caliente | Secar el filamento; `ajustes.temperatura` −10 |
+| Capas que se separan | Frío, corriente de aire o demasiado ventilador | `ajustes.temperatura` +10; tapar la impresora |
+| Esquinas levantadas | Se contrae al enfriar | `ajustes.borde: 8`; limpiar la cama con alcohol |
+| Falta material a rachas | Caudal alto o boquilla sucia | `ajustes.velocidad: 70`; limpiar la boquilla |
 | Primera capa que no pega | Altura de boquilla | Volver a nivelar antes de tocar el laminador |
 | Base más ancha que el resto | Boquilla muy cerca de la cama | Subirla un poco |
 | No encaja | La holgura del modelo no cuenta con la impresora | 0,2 mm por lado para deslizar, 0,1 para apretar; `simulate_tolerances` |
 | Se rompe limpia y plana | Partió entre capas | Otra postura, con `optimize_print` y la carga real |
 | Se rompe en una esquina | Tensión concentrada | Radio de 2 mm o más |
-| Anillos cerca de los bordes | Vibración | `velocidad: 70`; tensar las correas |
+| Anillos cerca de los bordes | Vibración | `ajustes.velocidad: 70`; tensar las correas |
 
 ## Hasta dónde llega
 

@@ -129,9 +129,8 @@ img.lamina { object-fit: contain; }
 .mando:not(.activo), .contexto > div:not(.activo) { visibility: hidden; }
 .franja { padding: 10px 6px 4px; }
 .mando { display: grid; gap: 4px; align-content: start; }
-.mando-pieza { align-content: center; text-align: center; font: 500 14px/22px var(--mono); }
-.mando-pieza span { display: block; }
-.mando-pieza .punto { display: none; }
+.mando-pieza { align-content: center; gap: 10px; text-align: center; font: 500 14px/20px var(--mono); }
+.mando-pieza .tecla { min-height: 56px; font-weight: 800; font-size: 16px; }
 .fila { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .fila output, .cifra { font: 800 16px/22px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .receta { font: 500 14px/20px var(--mono); }
@@ -195,8 +194,7 @@ h2 { font: 800 22px/26px 'Gantry Titular', Arial, sans-serif; letter-spacing: -0
   .selector .tecla { font-size: 14px; }
   .franja { padding: 14px 6px 4px; }
   .mando { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; font-size: 16px; line-height: 22px; }
-  .mando-pieza { grid-template-columns: 1fr; font-size: 14px; }
-  .mando-pieza span, .mando-pieza .punto { display: inline; }
+  .mando-pieza { grid-template-columns: 240px auto; justify-content: center; align-items: center; gap: 24px; font-size: 14px; }
   .mando .lectura .fila { display: block; }
   .mando .lectura .cifra { display: block; font-size: 30px; line-height: 38px; }
   .mando .lectura .receta { font-size: 16px; line-height: 24px; }
@@ -304,8 +302,17 @@ thead th { border-bottom-color: var(--tinta); vertical-align: bottom; }
 .comparativa th, .comparativa td, .comparativa tr > :last-child { padding-inline: 8px; }
 :is(.ordenable, .pruebas) .n + :not(.n) { padding-left: 20px; }
 .grupo th { padding-top: 24px; border-bottom-color: var(--tinta); font: 800 17px/22px 'Gantry Titular', Arial, sans-serif; }
+.herramientas td { overflow-wrap: anywhere; }
 .herramientas th, .herramientas td:nth-child(2) { font: 500 13px/20px var(--mono); overflow-wrap: anywhere; }
 .herramientas th, .herramientas td strong { font-weight: 800; }
+.boceto { display: grid; gap: 20px; padding: 16px; }
+.boceto h3 { margin: 0; font-size: 24px; line-height: 28px; }
+.boceto .tecla { justify-self: start; }
+.pasos { padding: 0; list-style: none; counter-reset: paso; border-top: 1px solid var(--tinta); }
+.pasos li { counter-increment: paso; display: grid; grid-template-columns: 24px 1fr; padding: 8px 0; border-bottom: 1px solid var(--tinta); font-size: 15px; line-height: 20px; }
+.pasos li::before { content: counter(paso); grid-row: span 2; font: 800 14px/20px var(--mono); }
+.pasos strong { font: 800 14px/20px var(--mono); }
+.pasos span { grid-column: 2; }
 .dos { display: grid; gap: 24px; min-width: 0; }
 .dos > * { min-width: 0; }
 
@@ -357,6 +364,11 @@ thead th { border-bottom-color: var(--tinta); vertical-align: bottom; }
   .fija { position: sticky; top: 24px; align-self: start; }
   .mando-anexo { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px; }
   .mando-anexo .teclas { margin: 0; }
+  .boceto { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; padding: 24px 28px; }
+  .boceto h3 { font-size: 30px; line-height: 34px; }
+  .pasos li { grid-template-columns: 28px 136px 1fr; }
+  .pasos li::before { grid-row: auto; }
+  .pasos span { grid-column: auto; }
   .dos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
   .herramientas th { width: 210px; }
   .herramientas td:nth-child(2) { width: 34%; }

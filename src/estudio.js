@@ -9,7 +9,7 @@ export function iniciarEstudios({ contenido, enlace, ir, toast }) {
   const parar = () => { turno++; clearTimeout(reloj); };
 
   async function lista() {
-    parar(); const mio = turno; document.title = 'Ensayos · Visor 3D'; contenido.replaceChildren(h('p', { class: 'vacio' }, 'Leyendo los ensayos…'));
+    parar(); const mio = turno; document.title = 'Ensayos · Gantry'; contenido.replaceChildren(h('p', { class: 'vacio' }, 'Leyendo los ensayos…'));
     try {
       const [estudios, sims] = await Promise.all([pedir('api/estudios'), pedir('api/simulaciones')]); if (mio !== turno) return;
       const sueltos = sims.filter(s => !s.banco && !estudios.some(e => e.simulaciones.includes(s.id)));
@@ -24,7 +24,7 @@ export function iniciarEstudios({ contenido, enlace, ir, toast }) {
     parar(); const mio = turno; let pintado = '';
     const paso = async () => {
       let e; try { e = await pedir(`api/estudios/${encodeURIComponent(id)}`); } catch (err) { if (mio === turno) contenido.replaceChildren(h('p', { class: 'vacio' }, err.message)); return; }
-      if (mio !== turno) return; document.title = `${e.nombre} · Visor 3D`;
+      if (mio !== turno) return; document.title = `${e.nombre} · Gantry`;
       const firma = JSON.stringify(e); if (firma !== pintado) { pintado = firma; await pintar(e, mio); }
       if (!acabado(e) && mio === turno) reloj = setTimeout(paso, 1800);
     };
@@ -53,7 +53,7 @@ export function iniciarEstudios({ contenido, enlace, ir, toast }) {
   }
   const COLOR = d => Math.abs(d) < .1 ? '0' : `${d > 0 ? '+' : ''}${es(d, 1)} %`.replace('-', '−'), n = v => Number(v).toLocaleString('es-ES', { maximumSignificantDigits: 4 });
   async function validacion() {
-    parar(); const mio = turno; document.title = 'Pruebas de los motores · Visor 3D'; contenido.replaceChildren(h('p', { class: 'vacio' }, 'Leyendo las pruebas…'));
+    parar(); const mio = turno; document.title = 'Pruebas de los motores · Gantry'; contenido.replaceChildren(h('p', { class: 'vacio' }, 'Leyendo las pruebas…'));
     let v; try { v = await pedir('api/validacion'); } catch (e) { if (mio === turno) contenido.replaceChildren(h('p', { class: 'vacio' }, e.message)); return; } if (mio !== turno) return;
     const cubos = Object.entries(v.tension_cubos || {}), peor = cubos.length && Math.max(...cubos.map(([, x]) => Math.abs(x)));
     contenido.replaceChildren(h('div', { class: 'proyecto' }, h('p', { class: 'migas' }, enlace('?ensayos', {}, 'Ensayos')), h('h1', {}, 'Pruebas de los motores'), h('p', {}, `${v.superadas} de ${v.total} pruebas superadas, el ${v.fecha}. Los límites se fijan antes de calcular y una versión que no los cumple no se publica.`)),

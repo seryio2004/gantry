@@ -289,8 +289,14 @@ teclas.forEach((t, i) => {
     otra.click();
   });
 });
-// Al acercarse a la tecla se va pidiendo lo suyo.
-$('#t-carga').addEventListener('pointerenter', () => import('./visor3d.js').then(m => m.leerEnsayo()).catch(() => {}), { once: true });
+// Atajo de la primera vista: la carga con el mando al tope. Esta tecla se oculta, así que el foco sigue en el mando.
+$('#m-tope').addEventListener('click', () => {
+  ir({ modulo: 'carga', peso: D.kgTope });
+  mPeso.focus({ preventScroll: true });
+  anunciar(leerPeso());
+});
+// Al acercarse a una tecla que lleva a Carga se va pidiendo lo suyo.
+for (const t of ['#t-carga', '#m-tope']) $(t).addEventListener('pointerenter', () => import('./visor3d.js').then(m => m.leerEnsayo()).catch(() => {}), { once: true });
 
 /* ---------- Vistas ---------- */
 let anexo = null;
