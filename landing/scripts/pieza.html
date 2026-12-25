@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><base href="/"><title>pieza</title>
+<!-- Lo abre imagenes.mjs: la pieza sola, cuadrada, con la misma cámara que el visor. -->
+<style>html,body{margin:0;background:#0C0B0A}canvas{display:block;width:100vw;height:100vh}</style>
+<canvas id="c"></canvas>
+<script type="module">
+  import { crearVisor3D } from '/src/visor3d.js';
+  const d = await (await fetch('/datos/dossier.json')).json();
+  await crearVisor3D(document.querySelector('#c'), { dimensiones: d.pieza.dimensiones_mm, tension: d.tension, kgInforme: d.pieza.carga_objetivo_kg }).verModelo(3);
+</script>

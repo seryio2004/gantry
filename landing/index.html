@@ -3,352 +3,397 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Gantry, taller 3D local para agentes</title>
-  <meta name="description" content="Modela la pieza, la ensaya, la lamina y recorre el G-code antes de gastar filamento. Caso completo: un soporte de estante para {{kg}} kg que fallaría en la capa {{capa}}." />
+  <title>Gantry · Diseña y prueba piezas antes de imprimirlas</title>
+  <meta name="description" content="Gantry es un taller 3D local para tu agente de IA. Diseña la pieza, prueba cuánto se dobla y detecta fallos de impresión antes de gastar filamento." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Gantry: este soporte fallaría en la capa {{capa}}" />
-  <meta property="og:description" content="Un taller 3D que maneja tu agente. Modela la pieza, la ensaya, la lamina y recorre el G-code antes de gastar filamento." />
-  <meta property="og:image" content="./og-capa49.png" />
-  <meta property="og:image:alt" content="Capa {{capa}} del G-code real: en naranja lo que se imprime, en gris lo que ya hay debajo." />
+  <meta property="og:title" content="Gantry · Diseña y prueba piezas antes de imprimirlas" />
+  <meta property="og:description" content="Un taller 3D local para tu agente de IA. Gira la escuadra, ponle peso y mira qué fallo encuentra antes de imprimirla." />
+  <meta property="og:image" content="./og-gantry.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Escuadra para un estante en 3D junto al titular «Diseña y prueba piezas antes de imprimirlas.»" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="./og-capa49.png" />
-  <meta name="theme-color" content="#BEBEBE" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M0 0h16v16H0z'/%3E%3Cpath fill='%23FF4500' d='M3 3h3v10H3zM6 10h7v3H6z'/%3E%3C/svg%3E" />
-  <link rel="preload" href="/src/fuentes/iosevka-400.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="/src/fuentes/iosevka-aile-400.woff2" as="font" type="font/woff2" crossorigin />
+  <meta name="twitter:image" content="./og-gantry.png" />
+  <meta name="theme-color" content="#ECE7DB" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230C0B0A'/%3E%3Cpath fill='%23ECE7DB' d='M7 6h18v4.5H11.5V26H7z'/%3E%3Cpath fill='%23FF4A12' d='M20 10.5h5L11.5 24v-5z'/%3E%3C/svg%3E" />
+  <link rel="preload" href="/src/fuentes/f1.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/src/fuentes/f2.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/src/fuentes/f3.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/src/style.css" />
-  <script>document.documentElement.className = 'con-js'</script>
+  <script>
+    document.documentElement.className = 'con-js';
+    // Un enlace directo al anexo no debe enseñar antes la demo.
+    if (/[?&]vista=datos/.test(location.search)) document.documentElement.classList.add('en-datos');
+  </script>
 </head>
 <body>
-<header class="barra">
-  <a class="salto solo-js" href="#visor">Ir al visor</a>
-  <a class="marca" href="#entrada">gantry</a>
-  <span class="caso">soporte de estante · PLA · {{kg}} kg</span>
-  <details class="indice" open>
-    <summary>Índice</summary>
-    <nav aria-label="Partes de la página">
-      <a href="#probar_gcode">G-code</a>
-      <a href="#modelar_pieza">Modelo</a>
-      <a href="#simular_esfuerzo">Tensión</a>
-      <a href="#optimizar_impresion">Laminados</a>
-      <a href="#imprimir-mejor">Skill</a>
-      <a href="#mcp">MCP</a>
-      <a href="#impresoras">Impresoras</a>
-      <a href="#validacion">Pruebas</a>
-    </nav>
-  </details>
-  <script>if (matchMedia('(max-width: 959px)').matches) document.querySelector('.indice').open = false</script>
-  <a class="repo" href="https://github.com/seryio2004/gantry"><span class="anfitrion">github.com/</span>seryio2004/gantry</a>
+<header class="cabecera">
+  <p class="marca">GANTRY</p>
+  <button type="button" class="tecla" id="ver-trailer" aria-haspopup="dialog">
+    <svg viewBox="0 0 10 12" width="10" height="12" aria-hidden="true"><path d="M0 0l10 6-10 6z" fill="currentColor" /></svg>
+    <span><span class="largo">Ver tráiler ·</span><span class="corto">Tráiler</span> 1:04</span>
+  </button>
+  <a class="github" href="https://github.com/seryio2004/gantry">GitHub <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M1 9L9 1M2.5 1H9v6.5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg></a>
 </header>
 
-<main>
-<div class="tramo">
-  <div class="registro">
+<main id="demo" class="demo">
+  <div class="promesa">
+    <h1>Diseña y prueba piezas antes de imprimirlas.</h1>
+    <p class="entrada">Gantry es un taller 3D local para tu agente de IA. Detecta fallos antes de gastar filamento.</p>
+    <p class="caso"><strong>Escuadra para un estante</strong> <span class="punto" aria-hidden="true">·</span> <span>Objetivo de carga {{kg}} kg</span></p>
+  </div>
 
-    <section id="entrada" data-panel-de="gcode">
-      <h1>Un taller 3D que maneja tu agente.</h1>
-      <div class="hueco" id="gcode" data-hueco="gcode"></div>
-      <p class="entradilla">Modela la pieza, la ensaya, la lamina y recorre el <span class="junto">G-code</span> antes de gastar filamento.</p>
-      <p>El modelo, los cálculos y los G-code de esta página salen de un solo soporte de estante para {{kg}} kg, tal como los guardó Gantry. <a href="./gantry-trailer-720p.mp4" data-trailer>Tráiler, 1:04 (5,8 MB)</a> · <a href="#instalar">Instalarlo</a></p>
-    </section>
+  <section class="placa" aria-label="Escuadra para un estante">
+    <div class="pantalla" id="pantalla" role="tabpanel" aria-labelledby="t-pieza" data-modulo="pieza">
+      <img id="pieza-fija" class="lamina" src="/src/pieza-inicial.png" width="1040" height="1040" alt="Escuadra en 3D: placa vertical para la pared, brazo horizontal para el estante y refuerzo diagonal entre los dos." fetchpriority="high" />
+      <canvas id="c-3d" class="lamina" role="img" hidden></canvas>
+      <div id="c-nube" class="lamina" role="img" aria-label="Las {{n_ops}} opciones según sus minutos de impresión y sus gramos de plástico" hidden></div>
+      <canvas id="c-capas" class="lamina" role="img" hidden></canvas>
 
-    <section id="probar_gcode" data-panel-de="gcode">
-      <h2>probar_gcode</h2>
-      <p class="llamada">→ soporte tumbado, con el eje y hacia arriba<br>
-        {{impresora}}, PLA, capa {{alto_capa}} mm, {{paredes}} paredes, relleno {{relleno}} %<br>
-        soportes: <span data-ver="soportes">no</span></p>
-      <div class="llamada" aria-live="polite">
-        <div data-variante="sin_soportes">← <strong class="veredicto">Fallaría</strong><br>{{aviso49}}</div>
-        <div data-variante="con_soportes" hidden>← <strong class="veredicto">Lista</strong><br>Sin avisos. Lo más lejos que queda el plástico de su apoyo son {{con_luz}}&nbsp;mm.</div>
+      <div class="capa-info" data-de="carga" hidden>
+        <p class="rotulo">Simulación · deformación ampliada ×36</p>
+        <div class="flecha-peso" id="flecha-peso" hidden><span id="flecha-kg">{{kg}} kg</span><svg viewBox="0 0 20 34" width="20" height="34" aria-hidden="true"><path d="M8 0h4v20h7L10 34 1 20h7z" fill="#FF4A12" /></svg></div>
+        <p class="leyenda-mapa"><span>Menos esfuerzo</span><span class="muestras" aria-hidden="true"><!--tabla:muestras--></span><span>Más</span></p>
       </div>
-      <p>El fallo ya estaba en el modelo. El nervio va centrado y, al tumbar la pieza, empieza en el aire:</p>
-      <table role="table" class="cuenta">
-        <tbody role="rowgroup">
-          <tr role="row"><th role="rowheader" scope="row">ancho = {{ancho}}, nervio = {{nervio}}</th><td role="cell">medidas del .scad</td></tr>
-          <tr role="row"><th role="rowheader" scope="row">({{ancho}} − {{nervio}}) / 2 = {{nervio_z}} mm</th><td role="cell">altura a la que empieza el nervio</td></tr>
-          <tr role="row"><th role="rowheader" scope="row">capa 48, de {{z47}} a {{z48}} mm</th><td role="cell">el nervio empieza a mitad de ella</td></tr>
-          <tr role="row"><th role="rowheader" scope="row">capa {{capa}}, de {{z48}} a {{z49}} mm</th><td role="cell">primera que lo imprime</td></tr>
-        </tbody>
-      </table>
-      <p>La trayectoria de la capa {{capa}} es la misma en los dos archivos. Cambia lo que hay debajo: el apoyo termina en la <a href="#capa=47&amp;soportes=si" data-capa="47" data-variante-a="con_soportes">capa 47</a>.</p>
-      <table role="table" class="comparativa">
-        <caption>El mismo soporte, con y sin soportes de impresión</caption>
-        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">soportes</th><th role="columnheader" scope="col">veredicto</th><th role="columnheader" scope="col" class="n">min</th><th role="columnheader" scope="col" class="n">g</th><th role="columnheader" scope="col" class="n">€</th><th role="columnheader" scope="col" class="n">mm² sin apoyo</th></tr></thead>
-        <tbody role="rowgroup">
-          <tr role="row" class="elegida" data-fila="sin_soportes"><th role="rowheader" scope="row"><button type="button" data-pon="sin_soportes" aria-pressed="true">sin soportes</button></th><td role="cell">Fallaría</td><td role="cell" class="n">{{sin_min}}</td><td role="cell" class="n">{{sin_g}}</td><td role="cell" class="n">{{sin_eur}}</td><td role="cell" class="n">{{sin_aire}}</td></tr>
-          <tr role="row" data-fila="con_soportes"><th role="rowheader" scope="row"><button type="button" data-pon="con_soportes" aria-pressed="false">con soportes</button></th><td role="cell">Lista</td><td role="cell" class="n">{{con_min}}</td><td role="cell" class="n">{{con_g}}</td><td role="cell" class="n">{{con_eur}}</td><td role="cell" class="n">{{con_aire}}</td></tr>
-        </tbody>
-      </table>
-      <p>Añadir soportes suma {{mas_g}} g, {{mas_t}} y {{mas_eur}} €. Los mm² sin apoyo se suman capa a capa.</p>
-      <p>{{limite_gcode}}</p>
-    </section>
+      <div class="capa-info" data-de="ajustes" hidden>
+        <p class="rotulo leyenda-nube"><span><i class="m-lista"></i>Lista</span> <span><i class="m-revisar"></i>Revisar</span> <span><i class="m-elegida"></i>Elegida</span></p>
+      </div>
+      <div class="capa-info" data-de="impresion" hidden>
+        <p class="rotulo">Ejemplo fijo · Resistente · PLA</p>
+        <svg class="guia-llamada" id="guia-llamada" aria-hidden="true"><path /><circle r="4" /></svg>
+        <p class="llamada" id="llamada">Aquí la impresora empezaría a echar plástico en el aire (capa {{capa}}).</p>
+        <p class="leyenda-capas"><span><i class="m-aire"></i>capa {{capa}}<span class="ancho" id="l-aire">, sin pieza debajo</span></span> <span><i class="m-pieza"></i>ya impreso</span> <span id="l-apoyos" hidden><i class="m-apoyo"></i>apoyos</span></p>
+      </div>
+      <p class="estado" id="estado" role="status" hidden></p>
+    </div>
 
-    <section id="modelar_pieza" data-panel-de="modelo">
-      <h2>modelar_pieza</h2>
+    <div class="selector" role="tablist" aria-label="Qué quieres comprobar">
+      <button type="button" class="tecla" role="tab" id="t-pieza" data-ir="pieza" aria-controls="pantalla" aria-selected="true">Pieza</button>
+      <button type="button" class="tecla" role="tab" id="t-carga" data-ir="carga" aria-controls="pantalla" aria-selected="false" tabindex="-1">Carga</button>
+      <button type="button" class="tecla" role="tab" id="t-ajustes" data-ir="ajustes" aria-controls="pantalla" aria-selected="false" tabindex="-1">Ajustes</button>
+      <button type="button" class="tecla" role="tab" id="t-impresion" data-ir="impresion" aria-controls="pantalla" aria-selected="false" tabindex="-1">Impresión</button>
+    </div>
+
+    <div class="franja">
+      <div class="mando mando-pieza" data-de="pieza">
+        <p id="pista-giro"><span id="pista-texto">Arrastra para girar</span> <span class="punto" aria-hidden="true">·</span> <span>Prueba cuánto se dobla en Carga</span></p>
+      </div>
+      <div class="mando" data-de="carga">
+        <div class="ajuste">
+          <p class="fila"><label for="m-peso">Peso sobre el estante</label><output for="m-peso" id="v-peso">{{kg}} kg</output></p>
+          <input type="range" id="m-peso" min="0" max="{{kg_tope}}" step="1" value="{{kg}}" />
+          <p class="escala" aria-hidden="true"><span style="--p:0">0</span><span style="--p:{{margen_kg}}"><span class="ancho">objetivo </span>{{kg}}</span><span style="--p:100">{{kg_tope}} kg</span></p>
+        </div>
+        <div class="lectura">
+          <p class="fila"><span>Desplazamiento máximo estimado</span> <strong class="cifra" id="v-mueve">{{mueve2}} mm</strong></p>
+          <p class="nota">Simulación con plástico macizo. No certifica una carga segura.</p>
+        </div>
+      </div>
+      <div class="mando" data-de="ajustes">
+        <div class="ajuste">
+          <p class="fila"><label for="m-ajuste">Compara ajustes</label><output for="m-ajuste" id="v-ajuste">1 de {{n_ops}}</output></p>
+          <input type="range" id="m-ajuste" min="1" max="{{n_ops}}" step="1" value="1" />
+          <p class="escala" aria-hidden="true"><span style="--p:0">1</span><span style="--p:100">{{n_ops}}</span></p>
+        </div>
+        <div class="lectura">
+          <p class="receta"><strong id="v-receta"></strong> <span class="punto" aria-hidden="true">·</span> <span id="v-cifras"></span></p>
+          <p class="nota" id="v-compara"></p>
+        </div>
+      </div>
+      <div class="mando mando-impresion" data-de="impresion">
+        <button type="button" class="tecla" id="m-apoyos">Añadir apoyos</button>
+        <div class="lectura">
+          <p class="receta"><strong id="v-fallo"></strong></p>
+          <p class="nota" id="v-fallo-nota"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="contexto">
+    <div data-de="pieza">
+      <h2>¿Qué ha diseñado el agente?</h2>
+      <p>Una placa que se atornilla a la pared, un brazo donde apoya el estante y un refuerzo diagonal. La ha escrito como código, con medidas que se pueden cambiar.</p>
+    </div>
+    <div data-de="carga">
+      <h2>¿Dónde se dobla?</h2>
+      <p>La placa está fija a la pared y el peso empuja el brazo hacia abajo. El color marca dónde trabaja más el plástico y la línea fina, cómo estaba sin peso.</p>
+    </div>
+    <div data-de="ajustes">
+      <h2>¿Y si la imprimes de otra forma?</h2>
+      <p>Gantry preparó la misma escuadra de {{n_ops}} maneras, cambiando postura, plástico y paredes. Cada punto es una, y se compara siempre con la primera.</p>
+    </div>
+    <div data-de="impresion">
+      <h2>¿Qué fallo encontró?</h2>
+      <p>La escuadra se imprime tumbada, de abajo arriba. El refuerzo va centrado, así que empieza a media altura sin nada debajo. Gantry lo ve en el archivo antes de imprimir.</p>
+    </div>
+  </div>
+  <p class="oculto" id="anuncio" role="status"></p>
+</main>
+
+<main id="datos" class="datos" hidden>
+  <div class="barra-datos">
+    <a class="tecla volver" id="volver" href="./"><svg viewBox="0 0 14 10" width="14" height="10" aria-hidden="true"><path d="M5 1L1 5l4 4M1 5h13" fill="none" stroke="currentColor" stroke-width="1.6" /></svg> Volver a la demo</a>
+    <h1 id="titulo-datos" tabindex="-1">Datos técnicos</h1>
+    <nav class="apartados" aria-label="Apartado">
+      <a class="tecla" data-apartado="modelo" href="?vista=datos&amp;apartado=modelo">Modelo</a>
+      <a class="tecla" data-apartado="ensayo" href="?vista=datos&amp;apartado=ensayo">Ensayo</a>
+      <a class="tecla" data-apartado="ajustes" href="?vista=datos&amp;apartado=ajustes">Ajustes</a>
+      <a class="tecla" data-apartado="impresion" href="?vista=datos&amp;apartado=impresion">Impresión</a>
+      <a class="tecla" data-apartado="integracion" href="?vista=datos&amp;apartado=integracion">Integración</a>
+      <a class="tecla" data-apartado="impresoras" href="?vista=datos&amp;apartado=impresoras">Impresoras</a>
+      <a class="tecla" data-apartado="validacion" href="?vista=datos&amp;apartado=validacion">Validación</a>
+    </nav>
+    <label class="apartados-corto">Apartado
+      <select id="apartado-corto">
+        <option value="modelo">Modelo</option><option value="ensayo">Ensayo</option><option value="ajustes">Ajustes</option><option value="impresion">Impresión</option><option value="integracion">Integración</option><option value="impresoras">Impresoras</option><option value="validacion">Validación</option>
+      </select>
+    </label>
+  </div>
+
+  <section class="ficha" data-ficha="modelo" hidden>
+    <div class="columna">
+      <h2>Modelo</h2>
       <p>El agente escribe OpenSCAD con las medidas arriba, en variables. Gantry lo compila, comprueba que el sólido esté cerrado y guarda el STL con su código al lado.</p>
-      <p class="llamada">← {{largo}} × {{ancho}} × {{alto}} mm, {{volumen}} cm³</p>
-      <div class="hueco" data-hueco="modelo"></div>
-      <p class="solo-js">Los trozos con borde llevan a su fase en el visor.</p>
+      <dl class="datos-pieza">
+        <div><dt>Medidas</dt><dd>{{largo}} × {{ancho}} × {{alto}} mm</dd></div>
+        <div><dt>Volumen</dt><dd>{{volumen}} cm³</dd></div>
+        <div><dt>Refuerzo</dt><dd>{{nervio}} mm de grosor, centrado</dd></div>
+      </dl>
+      <div class="titulo-codigo"><h3>soporte-de-estante.scad</h3><button type="button" class="tecla" data-copiar="scad">Copiar el código</button></div>
       <pre class="codigo" id="scad"><code><!--tabla:scad--></code></pre>
-      <p class="acciones"><button type="button" class="solo-js" data-copiar="scad">Copiar el .scad</button> <a href="./datos/f4.stl" download="soporte-de-estante.stl">Descargar el STL (60 KB)</a></p>
-    </section>
+      <p class="nota">Los trozos subrayados enseñan su fase en el visor.</p>
+    </div>
+    <div class="columna fija">
+      <div class="placa">
+        <div class="pantalla"><canvas id="a-modelo" class="lamina" tabindex="0" role="img" aria-label="Modelo por fases. Se gira arrastrando o con las flechas; Inicio recupera la vista."></canvas><p class="rotulo"><i class="m-aire"></i>Lo que añade esta fase</p><p class="estado" role="status" hidden></p></div>
+        <div class="teclas" role="group" aria-label="Fase">
+          <button type="button" class="tecla" data-fase="0" aria-pressed="false">Placa</button>
+          <button type="button" class="tecla" data-fase="1" aria-pressed="false">Brazo</button>
+          <button type="button" class="tecla" data-fase="2" aria-pressed="false">Refuerzo</button>
+          <button type="button" class="tecla" data-fase="3" aria-pressed="true">Taladros</button>
+        </div>
+      </div>
+      <p class="descargas">Descargar STL: <a href="./datos/f1.stl" download="soporte-fase-1-placa.stl">placa</a> <a href="./datos/f2.stl" download="soporte-fase-2-brazo.stl">brazo</a> <a href="./datos/f3.stl" download="soporte-fase-3-refuerzo.stl">refuerzo</a> <a href="./datos/f4.stl" download="soporte-de-estante.stl"><strong>pieza completa, 60 KB</strong></a></p>
+    </div>
+  </section>
 
-    <section id="simular_esfuerzo" data-panel-de="tension">
-      <h2>simular_esfuerzo</h2>
-      <p class="llamada">→ placa sujeta a la pared, {{kg}} kg sobre el brazo<br>
-        CalculiX {{calculix}}, PLA</p>
-      <div class="hueco" data-hueco="tension"></div>
-      <table role="table" class="cuenta">
-        <caption>Informe a {{kg}} kg</caption>
-        <tbody role="rowgroup">
-          <tr role="row"><th role="rowheader" scope="row">Carga</th><td role="cell">{{kg}} kg, {{newtons}} N</td></tr>
-          <tr role="row"><th role="rowheader" scope="row">Tensión representativa</th><td role="cell">{{mpa}} MPa de {{mpa_max}}</td></tr>
-          <tr role="row"><th role="rowheader" scope="row">Movimiento máximo</th><td role="cell">{{mueve}} mm</td></tr>
-          <tr role="row"><th role="rowheader" scope="row">Punto crítico</th><td role="cell">{{critico}}</td></tr>
-          <tr role="row"><th role="rowheader" scope="row">{{mpa_max}} / {{mpa}} = {{margen}}</th><td role="cell">cociente elástico, material macizo</td></tr>
+  <section class="ficha" data-ficha="ensayo" hidden>
+    <div class="columna">
+      <h2>Ensayo</h2>
+      <p>Placa sujeta a la pared y peso repartido sobre el brazo. Lo resuelve CalculiX {{calculix}} con PLA macizo.</p>
+      <table class="cuenta">
+        <caption>Informe de referencia, a {{kg}} kg</caption>
+        <tbody>
+          <tr><th scope="row">Carga</th><td>{{kg}} kg, {{newtons}} N</td></tr>
+          <tr><th scope="row">Tensión representativa</th><td>{{mpa}} MPa de {{mpa_max}}</td></tr>
+          <tr><th scope="row">Desplazamiento máximo</th><td>{{mueve}} mm</td></tr>
+          <tr><th scope="row">Punto crítico (mm)</th><td>{{critico}}</td></tr>
+          <tr><th scope="row">Cociente elástico</th><td>{{mpa_max}} / {{mpa}} = {{margen}}</td></tr>
         </tbody>
       </table>
       <p>Ese {{margen}} compara la tensión con lo que aguanta el PLA. No incluye la unión entre capas ni el contacto con la pared y los tornillos.</p>
       <p>El cálculo es lineal: con el doble de peso, el doble de tensión. Por eso el mando puede escalar el mapa. Llega hasta {{kg_tope}} kg porque a {{kg_limite}} la tensión del informe alcanza los {{mpa_max}} MPa del PLA y el mapa deja de valer.</p>
-      <p>A partir de ahí manda el ensayo de rotura, que es otro cálculo. <strong>Carga máxima estimada: {{rot_pico}} N, unos {{rot_kg}} kg</strong>, con la pieza maciza. Se agrieta desde {{rot_inicio}} N y pierde fuerza, pero no llega a separarse en dos. La malla es gruesa para este tamaño, así que la carga real puede ser menor.</p>
-      <p>El aro del visor marca el vértice dibujado más cercano al punto crítico, a {{vertice_mm}} mm. Ahí la superficie guarda {{mpa_vertice}} MPa a {{kg}} kg, y de ese valor sale su color. Los {{mpa}} del informe son la media local más alta. La superficie tiene {{vertices}} vértices y su máximo es {{mpa_malla}} MPa.</p>
-    </section>
+      <p>El aro marca el vértice dibujado más cercano al punto crítico, a {{vertice_mm}} mm. Ahí la superficie guarda {{mpa_vertice}} MPa a {{kg}} kg, y de ese valor sale su color. Los {{mpa}} del informe son la media local más alta. La superficie tiene {{vertices}} vértices y su máximo es {{mpa_malla}} MPa.</p>
+    </div>
+    <div class="columna">
+      <div class="placa">
+        <div class="pantalla"><canvas id="a-ensayo" class="lamina" tabindex="0" role="img" aria-label="Malla de CalculiX coloreada por tensión. Se gira arrastrando o con las flechas; Inicio recupera la vista."></canvas><p class="rotulo" id="a-escala">Deformación ampliada ×36</p><span class="cota" id="a-cota" hidden></span><p class="estado" role="status" hidden></p></div>
+        <p class="bandas" id="a-bandas" aria-label="Escala de tensión en MPa"><!--tabla:bandas--></p>
+        <p class="nota">MPa en el inicio de cada banda. La última llega a {{mpa_max}}, la resistencia del PLA.</p>
+        <div class="mando-anexo">
+          <div class="ajuste">
+            <p class="fila"><label for="a-carga">Peso sobre el brazo</label><output for="a-carga" id="a-carga-v">{{kg}} kg</output></p>
+            <input type="range" id="a-carga" min="0" max="{{kg_tope}}" step="1" value="{{kg}}" data-vertice="{{vertice_crudo}}" />
+          </div>
+          <div class="teclas" role="group" aria-label="Deformación">
+            <button type="button" class="tecla" data-escala="1" aria-pressed="false">Real ×1</button>
+            <button type="button" class="tecla" data-escala="36" aria-pressed="true">Ampliada ×36</button>
+          </div>
+        </div>
+        <p class="lectura-anexo" id="a-lectura"></p>
+      </div>
+      <h3>Curva de rotura estimada</h3>
+      <p>Es otro cálculo, que sigue cargando hasta que el plástico cede. <strong>Carga máxima estimada: {{rot_pico}} N, unos {{rot_kg}} kg.</strong> Se agrieta desde {{rot_inicio}} N y pierde fuerza, pero no llega a separarse en dos. La malla es gruesa para este tamaño, así que la carga real puede ser menor.</p>
+      <div class="pantalla suelta"><canvas id="a-curva" class="curva" role="img" aria-label="Fuerza frente a desplazamiento en la carga durante {{rot_pasos}} pasos de daño. Máximo de {{rot_pico}} N."></canvas></div>
+      <p class="nota">Discontinua, tramo inicial lineal. Continua, los {{rot_pasos}} pasos de daño en su orden de cálculo.</p>
+    </div>
+  </section>
 
-    <section id="optimizar_impresion" data-panel-de="laminados">
-      <h2>optimizar_impresion</h2>
-      <p class="llamada">→ 3 posturas × 2 materiales × 5 recetas<br>
-        ElegooSlicer 1.5.3.5, {{impresora}}</p>
-      <p class="llamada">← {{n_ops}} laminados: {{n_lista}} lista, {{n_revisar}} revisar</p>
-      <div class="hueco" id="grafico-laminados" data-hueco="laminados"></div>
-      <p>Cada fila es un G-code completo, ya probado. El número es el orden en que las dejó Gantry. La 1 es el archivo con soportes de arriba; el que fallaría no está entre las {{n_ops}}. Las {{n_revisar}} de «revisar» son todas las Rápida y Económica, que llevan dos paredes.</p>
-      <p>La 2 gasta {{op2_g}} g en vez de {{op1_g}} y su factor de seguridad estimado es {{op2_s}} en vez de {{op1_s}}. Tarda {{op2_min}} minutos más.</p>
-      <table role="table" class="laminados" id="tabla-laminados">
-        <caption>Arriba: eje de la pieza que apunta al techo. Seg.: factor de seguridad estimado con {{kg}} kg.</caption>
-        <thead role="rowgroup"><tr role="row">
-          <th role="columnheader" scope="col" class="n" aria-sort="ascending" data-col="id"><button type="button" title="Número">n.º</button></th>
-          <th role="columnheader" scope="col" data-col="arriba"><button type="button">arriba</button></th>
-          <th role="columnheader" scope="col" data-col="material"><button type="button" title="Material">mat.</button></th>
-          <th role="columnheader" scope="col" data-col="nombre"><button type="button">receta</button></th>
-          <th role="columnheader" scope="col" class="n" data-col="capa"><button type="button" title="Alto de capa, mm">capa</button></th>
-          <th role="columnheader" scope="col" class="n" data-col="paredes"><button type="button" title="Paredes">par.</button></th>
-          <th role="columnheader" scope="col" class="n" data-col="segundos"><button type="button" title="Minutos">min</button></th>
-          <th role="columnheader" scope="col" class="n" data-col="gramos"><button type="button" title="Gramos">g</button></th>
-          <th role="columnheader" scope="col" class="n" data-col="coste"><button type="button" title="Coste">€</button></th>
-          <th role="columnheader" scope="col" class="n" data-col="seguridad"><button type="button" title="Factor de seguridad estimado">seg.</button></th>
-          <th role="columnheader" scope="col" data-col="veredicto"><button type="button">veredicto</button></th>
+  <section class="ficha una" data-ficha="ajustes" hidden>
+    <div class="columna">
+      <h2>Ajustes</h2>
+      <p>{{n_ops}} laminados completos, en el orden en que los dejó Gantry: 3 posturas, 2 materiales y 5 recetas, con ElegooSlicer para la {{impresora}}. {{n_lista}} están listos y {{n_revisar}} piden revisión. Los que piden revisión son todas las Rápida y Económica, que llevan dos paredes.</p>
+      <p>El factor de seguridad sale del ensayo con la pieza maciza, multiplicado por la parte que queda rellena. Es una aproximación: no está contrastada con piezas rotas.</p>
+      <div class="pantalla suelta alta"><div id="a-nube" class="lamina" role="img" aria-label="Factor de seguridad estimado frente a minutos de impresión. Los mismos datos están en la tabla."></div></div>
+      <p class="lectura-anexo" id="a-opcion" role="status"></p>
+    </div>
+    <div class="desliza" tabindex="0" role="region" aria-label="Tabla de las {{n_ops}} opciones">
+      <table class="ordenable" id="a-opciones">
+        <caption>«Arriba» es el eje de la pieza que apunta al techo. «Factor», el de seguridad estimado con {{kg}} kg.</caption>
+        <thead><tr>
+          <th scope="col" class="n" aria-sort="ascending" data-col="id"><button type="button">N.º</button></th>
+          <th scope="col" data-col="nombre"><button type="button">Receta</button></th>
+          <th scope="col" data-col="material"><button type="button">Material</button></th>
+          <th scope="col" data-col="arriba"><button type="button">Arriba</button></th>
+          <th scope="col" class="n" data-col="capa"><button type="button">Capa, mm</button></th>
+          <th scope="col" class="n" data-col="paredes"><button type="button">Paredes</button></th>
+          <th scope="col" class="n" data-col="segundos"><button type="button">Min</button></th>
+          <th scope="col" class="n" data-col="gramos"><button type="button">Gramos</button></th>
+          <th scope="col" class="n" data-col="coste"><button type="button">Coste, €</button></th>
+          <th scope="col" class="n" data-col="seguridad"><button type="button">Factor</button></th>
+          <th scope="col" data-col="veredicto"><button type="button">Veredicto</button></th>
         </tr></thead>
-        <tbody role="rowgroup">
+        <tbody>
 <!--tabla:laminados-->
         </tbody>
       </table>
-      <p>La seguridad sale del ensayo con la pieza maciza, multiplicado por la parte que queda rellena. Es una aproximación: no está contrastada con piezas rotas.</p>
-    </section>
-  </div>
-
-  <aside class="visor" id="visor" aria-label="Visor">
-    <noscript><img src="./og-capa49.png" alt="Capa {{capa}} del G-code sin soportes" vite-ignore /></noscript>
-    <div class="paneles solo-js" id="paneles">
-      <div class="mandos selector" role="group" aria-label="Qué enseña el visor">
-        <button type="button" data-ir="gcode" aria-pressed="true">G-code</button>
-        <button type="button" data-ir="modelo" aria-pressed="false">Modelo</button>
-        <button type="button" data-ir="tension" aria-pressed="false">Tensión</button>
-        <button type="button" data-ir="laminados" aria-pressed="false">{{n_ops}} laminados</button>
-      </div>
-
-      <section class="panel" data-panel="gcode" aria-label="G-code por capas">
-        <p class="diagnostico" id="g-diagnostico">Capa {{capa}} · <strong>Fallaría</strong> · máx. {{sin_luz}} mm sin apoyo</p>
-        <div class="mandos" id="g-mandos">
-          <span class="lectura" id="g-lectura">capa {{capa}}/{{capas}} · z {{z49_2}} mm · {{seg49}} s</span>
-          <span class="grupo-mandos" role="group" aria-label="Archivo">
-            <button type="button" data-pon="sin_soportes" aria-pressed="true">sin soportes</button>
-            <button type="button" data-pon="con_soportes" aria-pressed="false">con soportes</button>
-          </span>
-          <div class="mandos-capa" id="g-capas">
-            <button type="button" id="g-aislar" aria-pressed="false">aislar soportes</button>
-            <button type="button" data-capa="47" data-variante-a="con_soportes">Ver apoyos en 47</button>
-            <button type="button" data-capa="49">ir a capa 49</button>
-            <span class="grupo-mandos" role="group" aria-label="Capa a capa">
-              <button type="button" id="g-menos" class="paso" aria-label="Capa anterior">−</button>
-              <button type="button" id="g-mas" class="paso" aria-label="Capa siguiente">+</button>
-            </span>
-          </div>
-        </div>
-        <div class="lienzo"><canvas id="g-lienzo" role="img" aria-label="Planta de la capa elegida sobre lo ya impreso"></canvas></div>
-        <p class="leyenda" id="g-leyenda"><span class="junto"><span class="muestra ahora"></span>se imprime ahora</span> <span class="junto"><span class="muestra antes"></span>ya impreso</span> <span class="junto"><span class="muestra apoyo"></span><span id="g-apoyos">soportes</span></span></p>
-        <p class="estado" role="status" hidden></p>
-        <canvas id="g-barras" class="barras" tabindex="0" role="slider" aria-label="Capa" aria-valuemin="1" aria-valuemax="{{capas}}" aria-valuenow="{{capa}}"></canvas>
-      </section>
-
-      <section class="panel" data-panel="modelo" aria-label="Modelo por fases" hidden>
-        <div class="mandos">
-          <span class="grupo-mandos" role="group" aria-label="Fase">
-            <button type="button" data-fase="0" aria-pressed="false">placa</button>
-            <button type="button" data-fase="1" aria-pressed="false">brazo</button>
-            <button type="button" data-fase="2" aria-pressed="false">nervio</button>
-            <button type="button" data-fase="3" aria-pressed="true">taladros</button>
-          </span>
-          <span class="grupo-mandos" role="group" aria-label="Vista" data-vistas="modelo">
-            <button type="button" data-vista="iso" aria-pressed="true">Iso</button>
-            <button type="button" data-vista="alzado" aria-pressed="false">Alzado</button>
-            <button type="button" data-vista="planta" aria-pressed="false">Planta</button>
-          </span>
-        </div>
-        <div class="lienzo"><canvas id="m-lienzo" tabindex="0" role="img" aria-label="Modelo del soporte. Se gira arrastrando o con las flechas."></canvas></div>
-        <p class="leyenda"><span class="muestra ahora"></span>lo que cambia en esta fase. Se gira arrastrando.</p>
-        <p class="estado" role="status" hidden></p>
-      </section>
-
-      <section class="panel" data-panel="tension" aria-label="Tensión y rotura" hidden>
-        <div class="mandos">
-          <label class="carga"><span class="lectura" id="t-lectura"><span class="junto">{{kg}} kg · {{newtons}} N</span> <span class="junto">vértice {{mpa_vertice}} MPa · informe {{mpa}} MPa</span></span>
-            <input type="range" id="t-carga" min="0" max="{{kg_tope}}" step="1" value="{{kg}}" data-vertice="{{vertice_crudo}}" aria-label="Carga en kilos" /></label>
-          <span class="grupo-mandos" role="group" aria-label="Deformación">
-            <button type="button" data-escala="1" aria-pressed="false">escala real 1×</button>
-            <button type="button" data-escala="36" aria-pressed="true">ampliada 36×</button>
-          </span>
-          <span class="grupo-mandos" role="group" aria-label="Vista" data-vistas="tension">
-            <button type="button" data-vista="iso" aria-pressed="true">Iso</button>
-            <button type="button" data-vista="alzado" aria-pressed="false">Alzado</button>
-            <button type="button" data-vista="planta" aria-pressed="false">Planta</button>
-          </span>
-        </div>
-        <div class="lienzo"><canvas id="t-lienzo" tabindex="0" role="img" aria-label="Malla de CalculiX coloreada por tensión. Se gira arrastrando o con las flechas."></canvas><span class="cota" id="t-cota" hidden><span></span><span></span></span></div>
-        <div class="bandas" id="t-bandas" role="group" aria-label="Escala de tensión, de 0 a {{mpa_max}} MPa"></div>
-        <p class="estado" role="status" hidden></p>
-        <canvas id="t-curva" class="curva" role="img" aria-label="Ensayo de rotura: fuerza frente a desplazamiento en la carga. Máximo de {{rot_pico}} N."></canvas>
-        <p class="leyenda"><span class="junto"><span class="trazo rayas"></span>tramo inicial, lineal</span> <span class="junto"><span class="trazo"></span>{{rot_pasos}} pasos de daño, en su orden</span></p>
-      </section>
-
-      <section class="panel" data-panel="laminados" aria-label="Tiempo y seguridad de los laminados" hidden>
-        <p class="lectura-larga" id="l-lectura"></p>
-        <div class="lienzo"><canvas id="l-lienzo" role="img" aria-label="Seguridad estimada frente a tiempo de impresión. Los mismos datos están en la tabla."></canvas></div>
-        <p class="leyenda"><span class="muestra lleno"></span>lista <span class="muestra hueco-m"></span>revisar <span class="muestra ahora"></span>fila elegida</p>
-      </section>
-
-      <section class="panel" data-panel="trailer" aria-label="Tráiler" hidden>
-        <div class="mandos"><span class="lectura">Tráiler, 1:04</span><button type="button" id="v-cerrar">Cerrar el tráiler</button></div>
-        <div class="lienzo"><video id="v-video" controls playsinline preload="none"></video></div>
-      </section>
     </div>
-  </aside>
-</div>
+  </section>
 
-<section class="ancha" id="imprimir-mejor">
-  <div class="columna">
-    <h2>imprimir-mejor</h2>
-    <p>Es el archivo que lee el agente antes de elegir ajustes. También sirve sin Gantry.</p>
-    <p class="acciones"><button type="button" class="solo-js" data-copiar="skill">Copiar SKILL.md</button> <a href="https://github.com/seryio2004/gantry/blob/main/skills/imprimir-mejor/SKILL.md">SKILL.md en GitHub</a></p>
-    <h3>Lo que más cambia el resultado, por orden</h3>
-    <ol>
-<!--tabla:reglas-->
-    </ol>
-  </div>
-  <div class="columna">
-    <h3>Si avisa la prueba del G-code</h3>
-    <table role="table" class="fichas">
-      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">aviso</th><th role="columnheader" scope="col">qué hacer, en este orden</th></tr></thead>
-      <tbody role="rowgroup">
-<!--tabla:avisos-->
-      </tbody>
-    </table>
-    <h3>Si la pieza ya ha salido mal</h3>
-    <p class="filtro solo-js"><label for="f-defectos">Síntoma</label> <input type="search" id="f-defectos" placeholder="hilos, esquinas, no encaja" autocomplete="off" /> <span id="f-defectos-n" role="status"></span></p>
-    <table role="table" class="fichas tres" id="tabla-defectos">
-      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">defecto</th><th role="columnheader" scope="col">causa más probable</th><th role="columnheader" scope="col">primera prueba</th></tr></thead>
-      <tbody role="rowgroup">
-<!--tabla:defectos-->
-      </tbody>
-    </table>
-  </div>
-</section>
+  <section class="ficha" data-ficha="impresion" hidden>
+    <div class="columna">
+      <h2>Impresión</h2>
+      <p>Dos G-code reales de la opción 1: {{impresora}}, PLA, capa de {{alto_capa}} mm, {{paredes}} paredes y relleno del {{relleno}} %. Solo cambian los apoyos.</p>
+      <div class="desliza">
+      <table class="comparativa">
+        <thead><tr><th scope="col">Archivo</th><th scope="col">Veredicto</th><th scope="col" class="n">Min</th><th scope="col" class="n">Gramos</th><th scope="col" class="n">€</th><th scope="col" class="n">mm² sin apoyo</th></tr></thead>
+        <tbody>
+          <tr data-fila="sin_soportes"><th scope="row">Sin apoyos</th><td>Fallaría</td><td class="n">{{sin_min}}</td><td class="n">{{sin_g}}</td><td class="n">{{sin_eur}}</td><td class="n">{{sin_aire}}</td></tr>
+          <tr data-fila="con_soportes"><th scope="row">Con apoyos</th><td>Lista</td><td class="n">{{con_min}}</td><td class="n">{{con_g}}</td><td class="n">{{con_eur}}</td><td class="n">{{con_aire}}</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>Añadir apoyos suma {{mas_g}} g, {{mas_t}} y {{mas_eur}} €. Los mm² sin apoyo se suman capa a capa.</p>
+      <h3>De dónde sale el fallo</h3>
+      <p>{{aviso49}} Con apoyos, lo más lejos que queda el plástico son {{con_luz}} mm.</p>
+      <p>Ya estaba en el modelo. El refuerzo va centrado y, al tumbar la pieza, empieza en el aire:</p>
+      <table class="cuenta prosa">
+        <tbody>
+          <tr><th scope="row">Ancho {{ancho}}, refuerzo {{nervio}}</th><td>medidas del código</td></tr>
+          <tr><th scope="row">({{ancho}} − {{nervio}}) / 2 = {{nervio_z}} mm</th><td>altura a la que empieza</td></tr>
+          <tr><th scope="row">Capa 48, de {{z47}} a {{z48}} mm</th><td>empieza a mitad de ella</td></tr>
+          <tr><th scope="row">Capa {{capa}}, de {{z48}} a {{z49}} mm</th><td>primera que lo imprime</td></tr>
+        </tbody>
+      </table>
+      <p>La trayectoria de la capa {{capa}} es la misma en los dos archivos. Cambia lo que hay debajo: los apoyos terminan en la capa 47.</p>
+      <p>{{limite_gcode}}</p>
+      <p class="descargas">Trayectorias comprimidas: <a href="./datos/malo.gcode.gz" download>sin apoyos</a> <a href="./datos/bueno.gcode.gz" download>con apoyos</a></p>
+    </div>
+    <div class="columna fija">
+      <div class="placa">
+        <div class="pantalla"><canvas id="a-capas" class="lamina" role="img" aria-label="Planta de la capa elegida sobre lo ya impreso"></canvas><p class="rotulo" id="a-capa-lectura"></p><p class="estado" role="status" hidden></p></div>
+        <p class="leyenda-capas"><span><i class="m-aire"></i>se imprime ahora</span> <span><i class="m-pieza"></i>ya impreso</span> <span><i class="m-apoyo"></i><span id="a-apoyos-l">apoyos</span></span></p>
+        <div class="pantalla suelta"><canvas id="a-barras" class="barras" tabindex="0" role="slider" aria-label="Capa" aria-valuemin="1" aria-valuemax="{{capas}}" aria-valuenow="{{capa}}"></canvas></div>
+        <div class="teclas" role="group" aria-label="Archivo y capa">
+          <button type="button" class="tecla" data-pon="sin_soportes" aria-pressed="true">Sin apoyos</button>
+          <button type="button" class="tecla" data-pon="con_soportes" aria-pressed="false">Con apoyos</button>
+          <button type="button" class="tecla" id="a-aislar" aria-pressed="false">Aislar soportes</button>
+          <button type="button" class="tecla" id="a-menos" aria-label="Capa anterior">−</button>
+          <button type="button" class="tecla" id="a-mas" aria-label="Capa siguiente">+</button>
+        </div>
+      </div>
+    </div>
+  </section>
 
-<section class="ancha" id="mcp">
-  <div class="columna">
-    <h2>Conectar un agente</h2>
-    <p>Con Gantry en marcha, el agente entra por MCP sobre HTTP. El servidor se presenta como visor-3d.</p>
-    <h3>.mcp.json</h3>
-    <pre class="codigo" id="mcp-json"><code>{
+  <section class="ficha una" data-ficha="integracion" hidden>
+    <div class="dos">
+      <div class="columna">
+        <h2>Integración</h2>
+        <h3>Instalarlo</h3>
+        <p>Hace falta Docker con Compose. El <a href="https://github.com/seryio2004/gantry/blob/main/compose.yaml">compose.yaml</a> del repositorio está escrito para un servidor concreto, así que en otro equipo hay que cambiarlo antes de arrancar:</p>
+        <ol>
+          <li>Usa la carpeta <code>/srv/storage/3d</code>. Pon la tuya y crea dentro <code>_piezas</code>, <code>_impresiones</code>, <code>_simulaciones</code> y <code>_prototipos</code>: Compose no las crea.</li>
+          <li>Abre puertos en dos direcciones IP de esa red. Quítalas y deja <code>127.0.0.1:8094:8080</code>.</li>
+          <li>Cambia <code>URL_PUBLICA</code> por <code>http://127.0.0.1:8094</code>.</li>
+          <li>Reserva hasta 6 GB y 8 núcleos para el visor, y 4 GB y 4 núcleos para el laminador. Baja esos límites si tu equipo tiene menos.</li>
+        </ol>
+        <p>Después, <code>docker compose up -d --build</code>. La primera vez descarga ElegooSlicer y compila las imágenes.</p>
+        <h3>Hasta dónde llega</h3>
+        <ul>
+          <li>Tensión y rotura se calculan con la pieza maciza, sin fatiga, golpes ni calor.</li>
+          <li>La seguridad de los laminados sirve para elegir entre opciones, no para certificar una pieza.</li>
+          <li>La prueba del G-code no ve el alabeo, la humedad del filamento ni una cama mal nivelada.</li>
+          <li>Gantry no manda nada a la impresora. Descargar e imprimir lo decides tú.</li>
+        </ul>
+      </div>
+      <div class="columna">
+        <div class="titulo-codigo"><h3>Conectar un agente, .mcp.json</h3><button type="button" class="tecla" data-copiar="mcp-json">Copiar</button></div>
+        <pre class="codigo" id="mcp-json"><code>{
   "mcpServers": {
-    "visor-3d": {
+    "gantry": {
       "type": "http",
       "url": "http://127.0.0.1:8094/mcp"
     }
   }
 }</code></pre>
-    <p class="solo-js"><button type="button" data-copiar="mcp-json">Copiar el JSON</button></p>
-    <h3>Desde la terminal</h3>
-    <pre class="codigo" id="cli"><code>./cli/visor3d herramienta
-./cli/visor3d herramienta listar_impresoras '{"buscar":"neptune 4"}'
-./cli/visor3d caras soporte-de-estante.stl
-./cli/visor3d laminar soporte-de-estante.stl --receta fuerte --arriba y
-./cli/visor3d optimizar soporte-de-estante.stl --objetivo resistencia
-./cli/visor3d validacion</code></pre>
-    <p>La primera línea enumera las herramientas. Las que reciben un .stl lo suben solas. El de estas órdenes es <a href="./datos/f4.stl" download="soporte-de-estante.stl">el STL original</a>.</p>
-    <p class="solo-js"><button type="button" data-copiar="cli">Copiar las órdenes</button></p>
-    <h3>Otra versión, con el nervio de 8 mm</h3>
-    <pre class="codigo"><code>./cli/visor3d modelar soporte-de-estante.scad nervio=8</code></pre>
-    <p>Parte del .scad de arriba, guardado con ese nombre. La pieza nueva se queda en la biblioteca de Gantry y la orden responde con su ruta; no deja un STL en tu carpeta ni cambia el original.</p>
-  </div>
-  <div class="columna">
+        <div class="titulo-codigo"><h3>Desde la terminal</h3><button type="button" class="tecla" data-copiar="cli">Copiar</button></div>
+        <pre class="codigo" id="cli"><code>./cli/gantry tool
+./cli/gantry tool list_printers '{"buscar":"neptune 4"}'
+./cli/gantry faces soporte-de-estante.stl
+./cli/gantry slice soporte-de-estante.stl --receta fuerte --arriba y
+./cli/gantry optimize soporte-de-estante.stl --objetivo resistencia
+./cli/gantry model soporte-de-estante.scad nervio=8
+./cli/gantry validation</code></pre>
+        <p>La primera línea enumera las herramientas. Las que reciben un .stl lo suben solas. «model» guarda la pieza nueva en la biblioteca de Gantry y responde con su ruta.</p>
+      </div>
+    </div>
     <h3>Las {{n_mcp}} herramientas</h3>
-    <table role="table" class="fichas tres herramientas">
-      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">nombre</th><th role="columnheader" scope="col">parámetros, los obligatorios en negrita</th><th role="columnheader" scope="col">qué hace</th></tr></thead>
-      <tbody role="rowgroup">
+    <p>Los parámetros obligatorios van en negrita.</p>
+    <table class="fichas herramientas">
+      <thead><tr><th scope="col">Nombre</th><th scope="col">Parámetros</th><th scope="col">Qué hace</th></tr></thead>
+      <tbody>
 <!--tabla:mcp-->
       </tbody>
     </table>
-  </div>
-</section>
+    <div class="titulo-codigo separado"><h3 id="skill">SKILL.md completo, {{skill}}</h3><span class="acciones"><a href="https://github.com/seryio2004/gantry/blob/main/skills/{{skill}}/SKILL.md">Ver en GitHub</a> <button type="button" class="tecla" data-copiar="skill">Copiar SKILL.md</button></span></div>
+    <p>Es el archivo que lee el agente antes de elegir ajustes. Para pasar de la foto de un dibujo a mano a una pieza ensayada y laminada con todo el MCP, incluye también la skill <a href="https://github.com/seryio2004/gantry/blob/main/skills/gantry-sketch/SKILL.md">gantry-sketch</a>.</p>
+    <article class="skill">
+<!--tabla:skill_antes-->
+      <p class="filtro"><label for="a-sintoma">Síntoma</label> <input type="search" id="a-sintoma" placeholder="hilos, esquinas, no encaja" autocomplete="off" /> <span id="a-sintoma-n" role="status"></span></p>
+      <div id="a-defectos">
+<!--tabla:skill_defectos-->
+      </div>
+<!--tabla:skill_despues-->
+    </article>
+  </section>
 
-<section class="ancha" id="impresoras">
-  <div class="columna">
-    <h2>{{n_imp}} impresoras</h2>
-    <p>Son los perfiles de fábrica que trae ElegooSlicer. Gantry lamina con el de tu impresora. Esta pieza se hizo con el de la {{impresora}}.</p>
-    <p class="filtro solo-js"><label for="f-impresoras">Buscar</label> <input type="search" id="f-impresoras" placeholder="Creality, MK4, Voron" autocomplete="off" /> <span id="f-impresoras-n" role="status">{{n_imp}} de {{n_imp}}</span></p>
-  </div>
-  <div class="marcas" id="lista-impresoras">
-<!--tabla:impresoras-->
-  </div>
-</section>
+  <section class="ficha una" data-ficha="impresoras" hidden>
+    <h2>Impresoras</h2>
+    <p>{{n_imp}} perfiles de fábrica de ElegooSlicer. Gantry prepara la pieza con el de tu impresora. Esta escuadra se hizo con el de la {{impresora}}.</p>
+    <p class="filtro"><label for="a-buscar">Buscar</label> <input type="search" id="a-buscar" placeholder="Creality, MK4, Voron" autocomplete="off" /> <span id="a-buscar-n" role="status">{{n_imp}} de {{n_imp}}</span></p>
+    <ul class="impresoras" id="a-lista"></ul>
+    <p class="paginas"><button type="button" class="tecla" id="a-antes">Anterior</button> <span id="a-pagina"></span> <button type="button" class="tecla" id="a-despues">Siguiente</button></p>
+  </section>
 
-<section class="ancha" id="validacion">
-  <div class="columna">
-    <h2>{{n_val}} pruebas</h2>
-    <p>Cada motor se compara con fórmulas publicadas y con otros programas: CalculiX {{calculix}} y Akantu {{akantu}}. Pasada del {{fecha_val}}: {{n_ok}} de {{n_val}} dentro del tope.</p>
+  <section class="ficha una" data-ficha="validacion" hidden>
+    <h2>Validación</h2>
+    <p>Cada motor se compara con fórmulas publicadas y con otros programas. Pasada del {{fecha_val}}: <strong>{{n_ok}} de {{n_val}} pruebas dentro de la tolerancia.</strong></p>
     <p>En las {{n_rot}} pruebas de rotura, el motor rompe antes que la referencia, entre un {{rot_min}} y un {{rot_max}} %. Se desvía hacia el lado prudente.</p>
-  </div>
-  <table role="table" class="pruebas">
-    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">prueba</th><th role="columnheader" scope="col" class="n">valor</th><th role="columnheader" scope="col" class="n">esperado</th><th role="columnheader" scope="col">contra</th><th role="columnheader" scope="col" class="n">diferencia</th><th role="columnheader" scope="col" class="n">tope</th></tr></thead>
-    <tbody role="rowgroup">
+    <p class="nota">Motores: {{motores}}. Huella {{huella}}.</p>
+    <table class="pruebas">
+      <thead><tr><th scope="col">Prueba</th><th scope="col" class="n">Valor</th><th scope="col" class="n">Esperado</th><th scope="col">Referencia</th><th scope="col" class="n">Desviación</th><th scope="col" class="n">Tolerancia</th><th scope="col">Resultado</th></tr></thead>
+      <tbody>
 <!--tabla:pruebas-->
-    </tbody>
-  </table>
-</section>
-
-<section class="ancha" id="instalar">
-  <div class="columna">
-    <h2>Hasta dónde llega</h2>
-    <ul>
-      <li>Tensión y rotura se calculan con la pieza maciza, sin fatiga, golpes ni calor.</li>
-      <li>La seguridad de los laminados sirve para elegir entre opciones, no para certificar una pieza.</li>
-      <li>La prueba del G-code no ve el alabeo, la humedad del filamento ni una cama mal nivelada.</li>
-      <li>Gantry no manda nada a la impresora. Descargar e imprimir lo decides tú.</li>
-    </ul>
-  </div>
-  <div class="columna">
-    <h2>Instalarlo</h2>
-    <p>Hace falta Docker con Compose. El <a href="https://github.com/seryio2004/gantry/blob/main/compose.yaml">compose.yaml</a> del repositorio está escrito para un servidor concreto, así que en otro equipo hay que cambiarlo antes de arrancar:</p>
-    <ol>
-      <li>Usa la carpeta <code>/srv/storage/3d</code>. Pon la tuya y crea dentro <code>_piezas</code>, <code>_impresiones</code>, <code>_simulaciones</code> y <code>_prototipos</code>: Compose no las crea.</li>
-      <li>Abre puertos en dos direcciones IP de esa red. Quítalas y deja <code>127.0.0.1:8094:8080</code>.</li>
-      <li>Cambia <code>URL_PUBLICA</code> por <code>http://127.0.0.1:8094</code>.</li>
-      <li>Reserva hasta 6 GB y 8 núcleos para el visor, y 4 GB y 4 núcleos para el laminador. Baja esos límites si tu equipo tiene menos.</li>
-    </ol>
-    <p>Después, <code>docker compose up -d --build</code>. La primera vez descarga ElegooSlicer y compila las imágenes.</p>
-    <p><a href="https://github.com/seryio2004/gantry">github.com/seryio2004/gantry</a></p>
-  </div>
-</section>
+      </tbody>
+    </table>
+  </section>
 </main>
+
+<footer class="pie" id="pie">
+  <a id="a-datos" href="?vista=datos&amp;apartado=modelo">Datos técnicos <svg viewBox="0 0 14 10" width="14" height="10" aria-hidden="true"><path d="M9 1l4 4-4 4M13 5H0" fill="none" stroke="currentColor" stroke-width="1.6" /></svg></a>
+</footer>
+
+<noscript><p class="sin-js-aviso">La demo necesita JavaScript. Puedes ver el <a href="./gantry-trailer-720p.mp4">tráiler</a> o <a href="./datos/f4.stl">descargar la pieza</a>.</p></noscript>
+
+<dialog id="trailer" aria-label="Tráiler de Gantry">
+  <div class="cuadro">
+    <button type="button" class="tecla" id="cerrar-trailer">Cerrar</button>
+    <video id="video" controls playsinline preload="none" width="1280" height="720"></video>
+  </div>
+</dialog>
+
+<script type="application/json" id="demo-datos"><!--tabla:demo--></script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

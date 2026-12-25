@@ -1,11 +1,11 @@
 ---
-name: imprimir-mejor
-description: Decide cómo imprimir en 3D una pieza y arregla impresiones que salen mal, con las herramientas del Visor 3D (modelar, ensayar, optimizar, laminar y probar el G-code). Úsala cuando alguien quiera imprimir, laminar o preparar un STL; cuando pregunte por orientación, relleno, paredes, soportes, material, coste, tiempo o resistencia de una pieza impresa; o cuando cuente un defecto como hilos, capas separadas, esquinas levantadas, medidas que no encajan o piezas que se rompen.
+name: gantry-print
+description: Decide how to 3D-print a part, turn a photo of a sketch/prototype into a printable part, and fix print defects using the Gantry MCP tools (model_part, simulate_stress, optimize_print, slice_part, check_gcode). Use when preparing an STL/OBJ, designing from a sketch photo, optimizing orientation, walls, infill, supports, material, cost, time, or strength, or troubleshooting defects.
 ---
 
-# Imprimir mejor
+# Gantry Print (`gantry-print`)
 
-El laminador, los ensayos y la prueba del G-code son herramientas del MCP `visor-3d`. Úsalas en lugar de aconsejar de memoria: cada consejo de aquí se puede comprobar en segundos.
+El laminador, los ensayos y la prueba del G-code son herramientas del servidor MCP `gantry`. Úsalas en lugar de aconsejar de memoria: cada consejo de aquí se puede comprobar en segundos.
 
 ## Antes de laminar
 
@@ -17,10 +17,10 @@ Averigua tres cosas, y pregunta solo por la que no puedas deducir:
 
 ## El camino
 
-1. **Pieza.** `listar_piezas` si ya existe, `subir_pieza` si es un archivo, `modelar_pieza` si hay que crearla. Al modelar, pon las medidas como variables al principio.
-2. **Con carga:** `ver_caras`, y después `optimizar_impresion` con `fijar`, `cargas` y `seguridad_minima`. **Sin carga:** `optimizar_impresion` solo con `objetivo`.
-3. **Si ninguna opción cumple,** cambia la geometría antes que el relleno. Mira la zona más cargada con `simular_esfuerzo` y añade ahí grosor, un nervio o un radio. Vuelve al paso 2.
-4. **Si encaja con otra pieza,** `simular_tolerancias` con el montaje.
+1. **Pieza (o foto de un dibujo).** `list_parts` si ya existe, `upload_part` si es un archivo, `model_part` si hay que crearla. Si el usuario manda una foto de un boceto a mano, sigue también la skill `gantry-sketch` (`/gantry-sketch.md`): extrae cotas, modela con variables arriba en OpenSCAD, comprueba la imagen devuelta frente al dibujo y itera antes de ensayar.
+2. **Con carga:** `inspect_faces`, y después `optimize_print` con `fijar`, `cargas` y `seguridad_minima`. **Sin carga:** `optimize_print` solo con `objetivo`.
+3. **Si ninguna opción cumple,** cambia la geometría antes que el relleno. Mira la zona más cargada con `simulate_stress` y añade ahí grosor, un nervio o un radio. Vuelve al paso 2.
+4. **Si encaja con otra pieza,** `simulate_tolerances` con el montaje.
 5. **Lee la prueba del G-code.** Con «Fallaría» no entregues el archivo: arréglalo con la tabla de abajo y lamina otra vez.
 6. **Entrega** el enlace, el tiempo, los gramos, el coste, por qué esa postura y los avisos. Di que la resistencia es una estimación.
 
@@ -58,8 +58,8 @@ Pide una foto o una descripción, el material y los ajustes. Cambia **una cosa c
 | Falta material a rachas | Caudal alto o boquilla sucia | `velocidad: 70`; limpiar la boquilla |
 | Primera capa que no pega | Altura de boquilla | Volver a nivelar antes de tocar el laminador |
 | Base más ancha que el resto | Boquilla muy cerca de la cama | Subirla un poco |
-| No encaja | La holgura del modelo no cuenta con la impresora | 0,2 mm por lado para deslizar, 0,1 para apretar; `simular_tolerancias` |
-| Se rompe limpia y plana | Partió entre capas | Otra postura, con `optimizar_impresion` y la carga real |
+| No encaja | La holgura del modelo no cuenta con la impresora | 0,2 mm por lado para deslizar, 0,1 para apretar; `simulate_tolerances` |
+| Se rompe limpia y plana | Partió entre capas | Otra postura, con `optimize_print` y la carga real |
 | Se rompe en una esquina | Tensión concentrada | Radio de 2 mm o más |
 | Anillos cerca de los bordes | Vibración | `velocidad: 70`; tensar las correas |
 

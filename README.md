@@ -1,6 +1,6 @@
-# Visor 3D
+# Gantry
 
-Biblioteca y visor de `/srv/storage/3d` en un solo servicio.
+Taller 3D local para personas y agentes de IA: modelar en OpenSCAD, calcular tensiones y rotura con CalculiX, comparar laminados oficiales con ElegooSlicer (383 impresoras) y auditar el G-code capa a capa antes de imprimir.
 
 - LAN: http://192.168.1.100:8094
 - Tailscale: http://100.101.31.91:8094
@@ -25,7 +25,7 @@ Enlaces directos: `/?proyecto=<carpeta>&version=<v5.3/C>`, `/?pieza=<ruta dentro
 
 Los resultados se guardan en `/srv/storage/3d/_simulaciones/<id>/`. Es lo único que el servicio puede escribir.
 
-- **Agentes:** guía en `AGENTS.md` (servida en `/agentes.md`). MCP en `/mcp`, comando `cli/visor3d` y API HTTP. En este equipo, `127.0.0.1:8094`.
+- **Agentes:** guía en `AGENTES.md` (servida en `/agents.md` y `/agentes.md`). Servidor MCP `gantry` en `/mcp` (22 herramientas en inglés con alias de compatibilidad), CLI `cli/gantry` y API HTTP. En local, `127.0.0.1:8094`.
 - **Plantilla: seguro montado en el bajo (`anclaje`).** Lo único que no es genérico, junto con el banco y los prototipos. `calculo/anclaje.py`. Botón rígido con contacto real, correa que dobla en el borde del seguro y tirón por los cuatro lados. Las medidas de botones y correas están en `calculo/anclajes.json`, con lo que es dato y lo que es estimación.
 - **Banco de pruebas:** `/?banco=<carpetas separadas por comas>`. Sube la fuerza hasta el límite de cada seguro (`rampa: true`) y lo guarda en `rampa.bin` para recorrerlo sin recalcular. `src/banco.js`.
 - **Prototipos:** `calculo/generador.py` crea la pieza a partir de `calculo/parametros.json`; `prototipo.py` también admite STL propios. Viven en `/srv/storage/3d/_prototipos/`. Con las medidas de serie da la v5.3 C.
@@ -85,7 +85,8 @@ Qué no tiene en cuenta: relleno parcial, golpes, fatiga, calor ni contacto entr
 | `laminador/modelar.py` | OpenSCAD → STL comprobado, con su `.scad` al lado en `_piezas/` |
 | `mcp-impresion.mjs` | Herramientas de agentes |
 | `impresion.html`, `src/impresion.js`, `src/gcode3d.js` | Página «Imprimir» y dibujo del G-code |
-| `skills/imprimir-mejor/` | Skill para elegir ajustes y arreglar defectos; copia en `.claude/skills/` y en `/imprimir-mejor.md` |
+| `skills/gantry-print/` | Skill `gantry-print` para elegir ajustes y arreglar defectos; copia en `.claude/skills/gantry-print/` y en `/gantry-print.md` |
+| `skills/gantry-sketch/` | Skill `gantry-sketch` para pasar de la foto de un dibujo/boceto al modelo OpenSCAD ensayado, laminado y auditado con todo el MCP; copia en `.claude/skills/gantry-sketch/` y en `/gantry-sketch.md` |
 
 - Los trabajos se guardan en `/srv/storage/3d/_impresiones/<id>/`.
 - **Placa:** sin `curr_bed_type`, el laminador supone una «Cool Plate» y deja la cama del PLA a 35 °C. `laminar.py` elige la placa caliente del perfil.

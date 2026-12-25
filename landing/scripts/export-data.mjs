@@ -12,7 +12,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const datos = JSON.parse(fs.readFileSync(path.join(ROOT, 'trailer/public/datos/datos.json'), 'utf8'));
 const val = JSON.parse(fs.readFileSync(path.join(ROOT, 'calculo/validacion.json'), 'utf8'));
 const scad = fs.readFileSync('/srv/storage/3d/_piezas/soporte-de-estante-4b6b4d1b.scad', 'utf8');
-const skillMd = fs.readFileSync(path.join(ROOT, 'skills/imprimir-mejor/SKILL.md'), 'utf8');
+const skillMd = fs.readFileSync(path.join(ROOT, 'skills/gantry-print/SKILL.md'), 'utf8');
 
 // 1. Extraer las 22 herramientas MCP directamente de mcp.mjs (tools/list)
 let mcpOut = '';

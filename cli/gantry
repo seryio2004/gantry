@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Gantry CLI for humans and AI agents. Zero external dependencies.
+
+  gantry parts [query]                     list part paths in the 3D library
+  gantry faces PART                        inspect part faces with surface points
+  gantry test PART --fijar Z --carga Z --fuerza N [--hacia -z] [--material PLA] [--rotura]
+  gantry compare PART PART… --fijar Z --carga Z --fuerza N …
+  gantry show ID                           result of a simulation or study
+  gantry slice PART [--impresora X] [--material PLA] [--receta equilibrada|rapida|economica|fuerte|fina] [--arriba z]
+  gantry optimize PART [--objetivo equilibrio|coste|resistencia|velocidad|acabado] [--impresora X] [--material PLA]
+  gantry model FILE.scad [var=value…]
+  gantry validation                        solver validation benchmarks
+  gantry tool NAME ['{json}']              call any MCP tool (omit NAME to list all)
+
+PART is a library path or a local STL/OBJ file (auto-uploaded).
+Z is a zone: abajo, arriba, izquierda, derecha, frente, detras; «x,y,z» for the face at that point,
+or «x,y,z,r» for a sphere of radius r. Repeatable. Pass --json for raw output.
+"""
+import argparse, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+
+WEB = (os.environ.get('GANTRY_URL') or os.environ.get('VISOR3D') or 'http://127.0.0.1:8094').rstrip('/')
+
+
+def pedir(ruta, datos=None, metodo=None, crudo=None):
+    r = urllib.request.Request(WEB + ruta, crudo if crudo is not None else json.dumps(datos).encode() if datos is not None else None, {'Content-Type': 'application/octet-stream' if crudo is not None else 'application/json'}, method=metodo)
+    try:
+        with urllib.request.urlopen(r, timeout=300) as q:
+            return json.load(q)
+    except urllib.error.HTTPError as e:
+        try: m = json.load(e)['error']
+        except Exception: m = f'error {e.code}'
+        sys.exit(f'gantry: {m}')
+    except urllib.error.URLError as e:
+        sys.exit(f'gantry: cannot reach {WEB} ({e.reason}). Set GANTRY_URL=…')
+
+
+def herramienta(nombre, a):
+    r = pedir('/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': nombre, 'arguments': a}})['result']; return '\n'.join(c['text'] for c in r['content'] if c['type'] == 'text'), r.get('isError')
+
+
+def pieza(p):
+    if os.path.isfile(p):
+        r = pedir('/api/piezas/' + urllib.parse.quote(os.path.basename(p)), metodo='PUT', crudo=open(p, 'rb').read())['ruta']; print(f'uploaded: {r}', file=sys.stderr); return r
+    return p
+
+
+def zona(t):
+    if ',' not in t: return {'cara': t}
+    try: n = [float(x) for x in t.split(',')]
+    except ValueError: n = []
+    if len(n) == 3: return {'superficie': {'punto': n}}
+    if len(n) == 4: return {'esfera': {'centro': n[:3], 'radio': n[3]}}
+    sys.exit(f'gantry: invalid zone «{t}»')
+
+
+def esperar(ruta, listo):
+    while not listo(e := pedir(ruta)):
+        print('.', end='', flush=True, file=sys.stderr); time.sleep(2)
+    print(file=sys.stderr); return e
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] in ('-h', '--help', 'help', 'ayuda'): print(__doc__); return
+    orden, resto = sys.argv[1], sys.argv[2:]
+    unido, k = [], 0
+    while k < len(resto):
+        if resto[k] in ('--hacia', '--fijar', '--carga', '--arriba') and k + 1 < len(resto): unido.append(f'{resto[k]}={resto[k + 1]}'); k += 2
+        else: unido.append(resto[k]); k += 1
+    if orden in ('parts', 'piezas'): print(herramienta('list_parts', {'proyecto': unido[0]} if unido else {})[0]); return
+    if orden in ('validation', 'validacion'): print(herramienta('get_validation', {})[0]); return
+    if orden in ('model', 'modelar'):
+        if not unido or not os.path.isfile(unido[0]): sys.exit('gantry: pass a .scad file')
+        par = {}
+        for x in unido[1:]:
+            k, _, v = x.partition('=')
+            try: par[k] = json.loads(v)
+            except ValueError: par[k] = v
+        t, mal = herramienta('model_part', {'nombre': os.path.splitext(os.path.basename(unido[0]))[0], 'codigo': open(unido[0]).read(), 'parametros': par}); print(t); sys.exit(1 if mal else 0)
+    if orden in ('slice', 'laminar', 'optimize', 'optimizar'):
+        tipo = 'laminar' if orden in ('slice', 'laminar') else 'optimizar'
+        p = argparse.ArgumentParser(prog=f'gantry {orden}'); p.add_argument('pieza'); p.add_argument('--impresora'); p.add_argument('--boquilla'); p.add_argument('--material'); p.add_argument('--nombre'); p.add_argument('--json', action='store_true')
+        for x in (['--receta', '--arriba'] if tipo == 'laminar' else ['--objetivo']): p.add_argument(x)
+        d = {k: v for k, v in vars(p.parse_args(unido)).items() if v}; crudo = d.pop('json', False); d['pieza'] = pieza(d['pieza'])
+        if tipo == 'optimizar' and 'material' in d: d['materiales'] = [d.pop('material')]
+        e = pedir('/api/impresiones', {**d, 'tipo': tipo, 'origen': 'agente'}); r = esperar(f"/api/impresiones/{e['id']}", lambda x: x['estado'] in ('listo', 'error'))
+        if crudo: print(json.dumps(r, ensure_ascii=False, indent=1))
+        else: print(herramienta('get_print', {'id': e['id']})[0])
+        sys.exit(1 if r['estado'] == 'error' else 0)
+    if orden in ('tool', 'herramienta'):
+        if not unido:
+            for h in pedir('/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'})['result']['tools']: print(f"{h['name']}: {h['description']}\n")
+            return
+        t, mal = herramienta(unido[0], json.loads(unido[1]) if len(unido) > 1 else {}); print(t); sys.exit(bool(mal))
+    if orden in ('faces', 'caras'):
+        for c in pedir('/api/caras?' + urllib.parse.urlencode({'pieza': pieza(unido[0])}))['caras']: print(f"{c['punto'][0]:g},{c['punto'][1]:g},{c['punto'][2]:g}\t{c['area']:g} mm²\t{c['mira']}")
+        return
+    if orden in ('show', 'ver'):
+        i = unido[0]
+        if i.startswith('e'): esperar(f'/api/estudios/{i}', lambda e: e['informe'] in ('listo', 'error')); print(herramienta('get_study', {'id': i})[0])
+        else: esperar(f'/api/simulaciones/{i}', lambda e: e['estado'] in ('listo', 'error')); print(herramienta('get_simulation', {'id': i})[0])
+        return
+    if orden not in ('test', 'ensayo', 'compare', 'comparar'): sys.exit(__doc__)
+    a = argparse.ArgumentParser(prog=f'gantry {orden}'); a.add_argument('piezas', nargs='+'); a.add_argument('--fijar', action='append', required=True); a.add_argument('--carga', action='append', required=True); a.add_argument('--fuerza', type=float, help='total newtons'); a.add_argument('--mm', type=float, help='imposed displacement instead of force')
+    a.add_argument('--hacia', default='empujar', help='empujar, tirar, x, -x, y, -y, z, -z or vector x,y,z'); a.add_argument('--material', default='PLA'); a.add_argument('--capas', default='z', choices='xyz'); a.add_argument('--precision', default='normal', choices=['rapida', 'normal', 'fina']); a.add_argument('--rotura', action='store_true'); a.add_argument('--nombre'); a.add_argument('--json', action='store_true')
+    o = a.parse_intermixed_args(unido)
+    if (o.fuerza is None) == (o.mm is None): sys.exit('gantry: pass either --fuerza or --mm')
+    hacia = [float(x) for x in o.hacia.split(',')] if ',' in o.hacia else o.hacia; n = len(o.carga)
+    c = {'fijar': [zona(z) for z in o.fijar], 'cargas': [{'zona': zona(z), 'direccion': hacia, **({'fuerza': o.fuerza / n} if o.mm is None else {'desplazamiento': o.mm})} for z in o.carga], 'material': o.material, 'capas': o.capas, 'precision': o.precision}
+    rutas = [pieza(p) for p in o.piezas]
+    if orden in ('test', 'ensayo'):
+        if len(rutas) > 1: sys.exit('gantry: for multiple parts use «compare»')
+        e = pedir('/api/simulaciones', {'tipo': 'esfuerzo', 'pieza': rutas[0], **c, 'origen': 'agente', 'reutilizar': True, **({'rotura': True} if o.rotura else {}), 'nombre': o.nombre or f"{'Rotura' if o.rotura else 'Tensiones'} · {os.path.basename(rutas[0])}"}); e = esperar(f"/api/simulaciones/{e['id']}", lambda e: e['estado'] in ('listo', 'error'))
+        print(json.dumps(e, ensure_ascii=False, indent=1) if o.json else herramienta('get_simulation', {'id': e['id']})[0]); sys.exit(e['estado'] == 'error')
+    t, mal = herramienta('compare_parts', {'piezas': rutas, **c, 'rotura': o.rotura, **({'nombre': o.nombre} if o.nombre else {})})
+    if mal: sys.exit(t)
+    i = next(x.rsplit('=', 1)[1] for x in t.splitlines() if '?estudio=' in x); e = esperar(f'/api/estudios/{i}', lambda e: e['informe'] in ('listo', 'error')); print(herramienta('get_study', {'id': i})[0])
+
+
+if __name__ == '__main__':
+    main()

@@ -4,36 +4,35 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import MarkdownIt from 'markdown-it';
 import { verticeCercano } from '../src/malla.js';
+import { BANDAS_FEA, limites } from '../src/bandas.js';
 
 const DATOS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public/datos');
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const num = (v, d) => Number(v).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' });
 const minutos = s => String(Math.round(s / 60));
-const sinTildes = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-// El markdown de la skill solo usa negrita y código.
-const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`(.+?)`/g, '<code>$1</code>');
 
-// Marcas de más de una palabra; el resto se agrupa por la primera.
-const MARCAS_LARGAS = ['Bambu Lab', 'Co Print'];
-
-function porMarca(nombres) {
-  const grupos = new Map();
-  for (const n of nombres) {
-    const marca = MARCAS_LARGAS.find(m => n.startsWith(`${m} `)) || n.split(' ')[0].replace(/^Seckit$/, 'SecKit');
-    if (!grupos.has(marca)) grupos.set(marca, []);
-    grupos.get(marca).push(n);
-  }
-  const sueltas = [];
-  const salida = [];
-  for (const [marca, lista] of grupos) {
-    if (lista.length === 1) sueltas.push(lista[0]);
-    else salida.push([marca, lista]);
-  }
-  salida.sort((a, b) => a[0].localeCompare(b[0], 'es', { sensitivity: 'base' }));
-  if (sueltas.length) salida.push(['Una sola impresora', sueltas]);
-  return salida;
+// La skill entera. Su filtro por síntoma va delante de la tabla de defectos, así que sale en dos partes.
+function skillHtml(raw) {
+  const m = new MarkdownIt();
+  // El título de la página es h1 y el del apartado h2: los de la skill bajan dos niveles.
+  for (const r of ['heading_open', 'heading_close']) m.renderer.rules[r] = (t, i, o, e, s) => { t[i].tag = `h${Math.min(6, Number(t[i].tag[1]) + 2)}`; return s.renderToken(t, i, o); };
+  m.renderer.rules.table_open = () => '<div class="desliza"><table>';
+  m.renderer.rules.table_close = () => '</table></div>';
+  const cuerpo = raw.replace(/^---\n[\s\S]*?\n---\n/, '');
+  const titulo = '## Defectos en piezas ya impresas';
+  const corte = cuerpo.indexOf(titulo);
+  if (corte < 0) throw new Error('SKILL.md ya no tiene la tabla de defectos');
+  const fin = cuerpo.indexOf('\n## ', corte + 5);
+  const desde = cuerpo.slice(corte + titulo.length, fin < 0 ? undefined : fin);
+  const tabla = desde.indexOf('\n|');
+  return {
+    antes: m.render(cuerpo.slice(0, corte + titulo.length) + desde.slice(0, tabla)),
+    defectos: m.render(desde.slice(tabla)),
+    despues: fin < 0 ? '' : m.render(cuerpo.slice(fin)),
+  };
 }
 
 function codigoScad(scad) {
@@ -80,7 +79,8 @@ export function rellenar(html) {
   if (!roturas.every(p => p.diferencia < 0)) throw new Error('Las pruebas de rotura ya no quedan todas por debajo');
   const difRot = roturas.map(p => -p.diferencia);
   const extra = con.segundos - sin.segundos;
-  const marcas = porMarca(d.impresoras);
+  const skill = skillHtml(d.skill.raw);
+  const nombreSkill = d.skill.raw.match(/^name: (.+)$/m)[1];
 
   const valores = {
     capa,
@@ -115,6 +115,9 @@ export function rellenar(html) {
     vertices: num(malla.readUInt32LE(0), 0),
     margen: num(d.tension.resistencia / d.tension.tension, 2),
     mueve: num(d.tension.desplazamiento, 4),
+    mueve2: num(d.tension.desplazamiento, 2),
+    margen_kg: num((100 * d.pieza.carga_objetivo_kg) / Math.floor(kgLimite), 3).replace(',', '.'),
+    skill: esc(nombreSkill),
     critico: ['x', 'y', 'z'].map((e, i) => `${e} ${num(d.tension.punto_critico[i], 2)}`).join('&ensp;'),
     kg_limite: num(kgLimite, 1),
     kg_tope: Math.floor(kgLimite),
@@ -141,46 +144,55 @@ export function rellenar(html) {
     rot_max: num(Math.max(...difRot), 1),
     calculix: esc(val.motores.CalculiX),
     akantu: esc(val.motores.Akantu),
+    motores: Object.entries(val.motores).map(([k, v]) => `${esc(k)} ${esc(v)}`.replace('fTetWild pytetwild', 'fTetWild, pytetwild')).join(' · '),
+    huella: esc(val.huella),
   };
 
-  const tr = (clase, celdas, attrs = '') => `<tr role="row"${clase ? ` class="${clase}"` : ''}${attrs}>${celdas.join('')}</tr>`;
-  const td = (v, clase = '', attrs = '') => `<td role="cell"${clase ? ` class="${clase}"` : ''}${attrs}>${v}</td>`;
+  const tr = (clase, celdas, attrs = '') => `<tr${clase ? ` class="${clase}"` : ''}${attrs}>${celdas.join('')}</tr>`;
+  const td = (v, clase = '', attrs = '') => `<td${clase ? ` class="${clase}"` : ''}${attrs}>${v}</td>`;
 
   const bloques = {
     scad: codigoScad(d.pieza.scad),
 
+    // Lo que necesita la demo antes de pedir ningún archivo.
+    demo: JSON.stringify({
+      dimensiones: d.pieza.dimensiones_mm,
+      tension: d.tension,
+      kg: d.pieza.carga_objetivo_kg,
+      newtons: d.pieza.carga_objetivo_n,
+      kgTope: Math.floor(kgLimite),
+      capa,
+      masGramos: Number((con.gramos - sin.gramos).toFixed(2)),
+      opciones: ops,
+    }).replace(/</g, '\\u003c'),
+
+    muestras: BANDAS_FEA.map(c => `<i style="background:${c}"></i>`).join(''),
+
+    bandas: BANDAS_FEA.map((c, i) => `<span data-banda="${i}"><i style="background:${c}"></i>${num(limites(d.tension.resistencia)[i], i && i < 5 ? 1 : 0)}</span>`).join(''),
+
     laminados: ops.map(o => tr('', [
-      `<th role="rowheader" scope="row" class="n"><button type="button" data-id="${o.id}" aria-label="Ver el laminado ${o.id} en el gráfico">${o.id}</button></th>`,
-      td(esc(o.arriba).replace('-', '−')),
-      td(o.material),
+      `<th scope="row" class="n"><button type="button" class="num" data-id="${o.id}" aria-label="Ver la opción ${o.id} en el gráfico">${o.id}</button></th>`,
       td(esc(o.nombre)),
+      td(o.material),
+      td(esc(o.arriba).replace('-', '−')),
       td(num(o.capa, 2), 'n'),
       td(o.paredes, 'n'),
       td(minutos(o.segundos), 'n'),
       td(num(o.gramos, 2), 'n'),
       td(num(o.coste, 2), 'n'),
       td(num(o.seguridad, 2), 'n'),
-      td(o.veredicto),
+      td(o.veredicto === 'lista' ? 'Lista' : 'Revisar'),
     ], ` data-id="${o.id}"`)).join('\n'),
 
-    reglas: d.skill.reglas.map(r => `<li>${md(r)}</li>`).join('\n'),
-
-    avisos: d.skill.avisos.map(([a, q]) => tr('', [
-      `<th role="rowheader" scope="row">${esc(a)}${['Zona en el aire', 'Voladizo'].includes(a) ? ` <a href="#probar_gcode" data-capa="${capa}">capa ${capa}</a>` : ''}</th>`,
-      td(md(q)),
-    ])).join('\n'),
-
-    defectos: d.skill.defectos.map(([a, c, q]) => tr('', [
-      `<th role="rowheader" scope="row">${esc(a)}</th>`, td(md(c)), td(md(q)),
-    ], ` data-buscar="${esc(sinTildes(`${a} ${c} ${q}`))}"`)).join('\n'),
+    skill_antes: skill.antes,
+    skill_defectos: skill.defectos,
+    skill_despues: skill.despues,
 
     mcp: d.mcp.herramientas.map(h => {
       const orden = [...h.required, ...h.properties.filter(p => !h.required.includes(p))];
       const par = orden.map(p => (h.required.includes(p) ? `<strong>${esc(p)}</strong>` : esc(p))).join(', ') || 'sin parámetros';
-      return tr('', [`<th role="rowheader" scope="row">${esc(h.name)}</th>`, td(par), td(esc(h.description), 'prosa')]);
+      return tr('', [`<th scope="row">${esc(h.name)}</th>`, td(par), td(esc(h.description))]);
     }).join('\n'),
-
-    impresoras: marcas.map(([m, l]) => `<section><h3>${esc(m)} <span>${l.length}</span></h3><ul>${l.map(n => `<li>${esc(n)}</li>`).join('')}</ul></section>`).join('\n'),
 
     pruebas: (() => {
       const cifra = (p, v) => {
@@ -190,16 +202,17 @@ export function rellenar(html) {
       };
       let grupo = '';
       return val.pruebas.map(p => {
-        const cab = p.grupo === grupo ? '' : `<tr role="row" class="grupo"><th role="rowheader" scope="rowgroup" colspan="6">${esc(p.grupo)}</th></tr>\n`;
+        const cab = p.grupo === grupo ? '' : `<tr class="grupo"><th scope="rowgroup" colspan="7">${esc(p.grupo)}</th></tr>\n`;
         grupo = p.grupo;
         const dif = p.diferencia === 0 ? '0' : num(p.diferencia, Math.abs(p.diferencia) < 0.01 ? 5 : 2).replace('-', '−');
         return cab + tr('', [
-          `<th role="rowheader" scope="row">${esc(p.nombre)}</th>`,
+          `<th scope="row">${esc(p.nombre)}</th>`,
           td(cifra(p, p.valor), 'n', ' data-t="valor"'),
           td(cifra(p, p.esperado), 'n', ' data-t="esperado"'),
-          td(esc(p.contra), '', ' data-t="contra"'),
-          td(`${dif} %`, 'n', ' data-t="diferencia"'),
-          td(`${num(p.tope, p.tope < 1 ? 3 : 0).replace(/(,\d*?)0+$/, '$1')} %`, 'n', ' data-t="tope"'),
+          td(esc(p.contra), '', ' data-t="referencia"'),
+          td(`${dif} %`, 'n', ' data-t="desviación"'),
+          td(`${num(p.tope, p.tope < 1 ? 3 : 0).replace(/(,\d*?)0+$/, '$1')} %`, 'n', ' data-t="tolerancia"'),
+          td(p.ok ? 'Dentro' : 'Fuera', '', ' data-t="resultado"'),
         ]);
       }).join('\n');
     })(),

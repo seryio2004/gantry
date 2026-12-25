@@ -1,6 +1,6 @@
 // Curva real del ensayo de rotura: fuerza (N) frente a desplazamiento en la carga (mm). La línea naranja es la carga del mando.
 // Los pasos se unen en el orden del cálculo, aunque el desplazamiento retroceda entre algunos.
-import { ajustar, es, letra, porFotograma } from './lienzo.js';
+import { ajustar, es, letra, porFotograma, GRIS, NARANJA, PAPEL, REJA, TINTA } from './lienzo.js';
 
 export function crearCurva(canvas, rotura) {
   const ctx = canvas.getContext('2d');
@@ -14,7 +14,7 @@ export function crearCurva(canvas, rotura) {
     if (!t) return;
     const { w, h, dpr } = t;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#000000';
+    ctx.fillStyle = TINTA;
     ctx.fillRect(0, 0, w, h);
     const izq = 44;
     const arr = 22;
@@ -26,17 +26,17 @@ export function crearCurva(canvas, rotura) {
     ctx.font = letra();
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = PAPEL;
     ctx.fillText('ensayo de rotura, newtons', 0, 2);
 
-    ctx.fillStyle = '#BEBEBE';
+    ctx.fillStyle = GRIS;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     for (const v of [0, 500, 1000]) {
       const y = Math.round(sy(v));
-      ctx.fillStyle = v ? '#3A3A3A' : '#BEBEBE';
+      ctx.fillStyle = v ? REJA : GRIS;
       ctx.fillRect(izq, y, pw, 1);
-      ctx.fillStyle = '#BEBEBE';
+      ctx.fillStyle = GRIS;
       ctx.fillText(es(v, 0), izq - 8, y);
     }
     ctx.textBaseline = 'bottom';
@@ -49,7 +49,7 @@ export function crearCurva(canvas, rotura) {
 
     // Antes de la primera grieta el cálculo es lineal: recta hasta el primer punto guardado.
     const [ini] = rotura.curva;
-    ctx.strokeStyle = '#BEBEBE';
+    ctx.strokeStyle = GRIS;
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 3]);
     ctx.beginPath();
@@ -57,20 +57,20 @@ export function crearCurva(canvas, rotura) {
     ctx.lineTo(sx(ini[0]), sy(ini[1]));
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.strokeStyle = '#FFFFFF';
+    ctx.strokeStyle = PAPEL;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     rotura.curva.forEach((c, i) => ctx[i ? 'lineTo' : 'moveTo'](sx(c[0]), sy(c[1])));
     ctx.stroke();
 
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = PAPEL;
     ctx.fillRect(sx(pico[0]) - 3, sy(pico[1]) - 3, 7, 7);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText(`${es(pico[1], 1)} N, unos ${es(pico[1] / 9.81, 0)} kg`, sx(pico[0]) + 10, sy(pico[1]));
 
     const y = Math.round(sy(newtons));
-    ctx.fillStyle = '#FF4500';
+    ctx.fillStyle = NARANJA;
     ctx.fillRect(izq, y, pw, 1);
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';

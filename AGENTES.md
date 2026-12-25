@@ -1,68 +1,68 @@
-# Visor 3D para agentes
+# Gantry for agents
 
-Taller 3D local: modelar con código, ensayar, elegir cómo imprimir, laminar y probar el G-code. Ensayos de resistencia, rotura y holguras sobre cualquier STL u OBJ, y la biblioteca de piezas de `/srv/storage/3d`. Todo es local: LAN, Tailscale y `127.0.0.1:8094`.
+Local 3D engineering workbench: parametric CAD modeling (`OpenSCAD`), FEA stress/fracture and clearance simulation (`CalculiX`), multi-recipe slicing (`ElegooSlicer`, 383 official printers), and layer-by-layer G-code verification. Runs 100% locally (`http://127.0.0.1:8094`).
 
-## Tres formas de usarlo
+## Three interfaces
 
-1. **MCP** (recomendada): `{WEB}/mcp`, HTTP sin sesión ni clave. En este servidor, `http://127.0.0.1:8094/mcp`.
-2. **Terminal:** `visor3d --help`. Acepta archivos de este equipo y los sube solo.
-3. **HTTP:** ver abajo.
+1. **MCP** (recommended): `{WEB}/mcp`, stateless HTTP JSON-RPC (`serverInfo.name = "gantry"`, 22 tools).
+2. **CLI:** `./cli/gantry --help` (auto-uploads local STL/OBJ files).
+3. **HTTP API:** see table below.
 
-## Un ensayo de principio a fin
+## End-to-end stress test
 
-1. Consigue la ruta: `listar_piezas`, o sube tu archivo con `subir_pieza` (o `curl -T soporte.stl {WEB}/api/piezas/soporte.stl`).
-2. Mira sus caras con `ver_caras`: da un punto de cada una.
-3. Lanza `simular_esfuerzo` con lo que está sujeto (`fijar`) y lo que empuja (`cargas`):
+1. Find or upload a part: `list_parts`, `upload_part`, or `curl -T bracket.stl {WEB}/api/piezas/bracket.stl`.
+2. Inspect faces with `inspect_faces`: returns a surface point for every face.
+3. Run `simulate_stress` with fixed zones (`fijar`) and loads (`cargas`):
 
 ```json
-{"pieza": "_piezas/soporte-1a2b3c4d.stl",
- "fijar": [{"superficie": {"punto": [0, 12, 5]}}],
- "cargas": [{"zona": {"superficie": {"punto": [40, 0, 8]}}, "fuerza": 50, "direccion": "-z"}],
- "material": "PETG", "rotura": false}
+{
+  "pieza": "_piezas/soporte-1a2b3c4d.stl",
+  "fijar": [{"superficie": {"punto": [0, 12, 5]}}],
+  "cargas": [{"zona": {"superficie": {"punto": [40, 0, 8]}}, "fuerza": 50, "direccion": "-z"}],
+  "material": "PETG",
+  "rotura": false
+}
 ```
 
-4. Si la respuesta dice que sigue en marcha, llama a `ver_simulacion` con el id hasta que acabe.
-5. Da a la persona el enlace, el resultado y los avisos.
+4. If still running, poll `get_simulation` with the job `id`.
+5. Report the web link, numerical result, and warnings to the user.
 
-Para varias versiones o diseños, `comparar_piezas`: las zonas se marcan solo en la primera. Para varias fuerzas o materiales, `crear_estudio`. Los dos acaban en un informe con PDF y CSV.
+Use `compare_parts` to compare revisions with shared zones, and `create_study` for multi-case PDF/CSV reports.
 
-## Modelar e imprimir
+## Model, slice, and verify
 
-1. `modelar_pieza`: código de OpenSCAD → STL comprobado, con su código guardado. Para cambiar medidas: `partir_de` y `parametros`.
-2. `optimizar_impresion`: lamina todas las posturas, recetas y materiales, las prueba y elige. Con `fijar`, `cargas` y `seguridad_minima` descarta lo que no aguante.
-3. `laminar`: si ya sabes cómo la quieres. Usa ElegooSlicer con el perfil del fabricante; hay casi 400 impresoras (`listar_impresoras`). Por defecto, Neptune 4 Pro.
-4. `probar_gcode`: prueba un G-code que ya existe.
-5. Si tarda, `ver_impresion` con el id.
+1. `model_part`: OpenSCAD code → watertight STL + saved `.scad`. Iterate dimensions with `partir_de` + `parametros`.
+2. `optimize_print`: slices orientations, recipes, and materials, audits each G-code, and ranks candidates. With `fijar`, `cargas`, and `seguridad_minima`, discards under-strength combinations.
+3. `slice_part`: slices directly with ElegooSlicer official printer profiles (`list_printers` searches all 383).
+4. `check_gcode`: audits an existing G-code file layer by layer.
+5. Poll `get_print` if still running.
 
-Antes de recomendar ajustes o arreglar una impresión que salió mal, lee {WEB}/imprimir-mejor.md. Con el veredicto «Fallaría» no entregues el G-code. Nada de esto manda trabajos a la impresora.
+Before recommending print settings or diagnosing defects, read `{WEB}/gantry-print.md` (skill `gantry-print`). When the user provides a photo of a hand-drawn sketch or prototype drawing, follow `{WEB}/gantry-sketch.md` (skill `gantry-sketch`) to run the full sketch → `model_part` → `inspect_faces` → `simulate_stress` → `compare_parts` → `optimize_print` → `check_gcode` pipeline. Never deliver a G-code whose verdict is «Fallaría». Gantry never sends jobs to a physical printer automatically.
 
-## Reglas
+## Rules
 
-- Milímetros, newtons y MPa. 10 N son casi 1 kg.
-- `superficie` coge la cara entera que contiene el punto. Es mejor que `esfera`: una zona muy pequeña cede antes que la pieza.
-- `capas` es el eje en el que se apilan al imprimir. Cambia mucho el resultado.
-- Lee `avisos`. Si dicen que los dos motores no coinciden, no uses la rotura de esa pieza.
-- Es una estimación con la pieza maciza, sin fatiga, golpes ni calor. No la presentes como una prueba física.
-- No borres ensayos ni piezas que no hayas creado tú.
+- Units: millimeters, newtons, and MPa (`10 N ≈ 1 kg`).
+- Prefer `superficie` over tiny `esfera` zones so local bearing stress does not dominate artificially.
+- `capas` sets the layer-stacking axis (`x`, `y`, `z`) and strongly affects interlayer strength.
+- Read `avisos`. If the two solvers disagree, do not rely on the fracture estimate.
+- Stress/strength estimates assume solid/infill-corrected geometry without fatigue, impact, or creep — never present them as physical certification.
 
-## Qué calcula cada cosa
+## Solvers
 
-Tensiones: CalculiX. Rotura y contacto: motor propio, probado contra CalculiX, Akantu y soluciones publicadas. Resultados en `{WEB}/?validacion` y con `ver_validacion`.
+Elastic stresses: CalculiX 2.20 (`fTetWild` quadratic tetrahedra). Fracture & contact: custom phase-field solver validated against CalculiX, Akantu 5, and analytical benchmarks (`{WEB}/?validacion` / `get_validation`).
 
-## HTTP
+## HTTP endpoints
 
-| Petición | Qué hace |
+| Request | Purpose |
 |---|---|
-| `GET /api/catalogo` | Proyectos, versiones y piezas |
-| `PUT /api/piezas/<nombre>.stl` | Sube el archivo del cuerpo; devuelve `ruta` |
-| `GET /api/caras?pieza=<ruta>` | Caras con un punto de cada una |
-| `POST /api/simulaciones` | Lanza un ensayo: `{"tipo": "esfuerzo", …}` con los campos de arriba. Con `?esperar=1` contesta al terminar |
-| `GET /api/simulaciones/<id>` | Estado y resultado; `/imagen.png`, su imagen |
-| `POST /api/estudios` | `{"nombre", "casos": […]}`; `GET /api/estudios/<id>/informe.pdf` y `/resumen.csv` |
+| `GET /api/catalogo` | Projects, versions, and parts |
+| `PUT /api/piezas/<name>.stl` | Upload STL/OBJ; returns `ruta` |
+| `GET /api/caras?pieza=<path>` | Part faces with surface points |
+| `POST /api/simulaciones` | Start FEA/tolerance/anchor job (`?esperar=1` waits) |
+| `GET /api/simulaciones/<id>` | Status, results, and `/imagen.png` |
+| `POST /api/estudios` | Batch study; `/informe.pdf` and `/resumen.csv` |
 | `POST /api/modelar` | `{"nombre", "codigo", "parametros"}` → STL |
-| `POST /api/impresiones` | `{"tipo": "laminar" \| "optimizar" \| "probar", …}` con los campos de las herramientas |
-| `GET /api/impresiones/<id>` | Estado y resultado; `/pieza.gcode`, el archivo |
-| `GET /api/impresoras?buscar=` | Impresoras con perfil |
-| `GET /api/validacion` | Pruebas de los motores |
-
-Los `POST` van con `Content-Type: application/json`.
+| `POST /api/impresiones` | `{"tipo": "laminar" \| "optimizar" \| "probar", …}` |
+| `GET /api/impresiones/<id>` | Status, results, and `/pieza.gcode` |
+| `GET /api/impresoras?buscar=` | Search 383 factory printer profiles |
+| `GET /api/validacion` | 45/45 solver validation benchmarks |

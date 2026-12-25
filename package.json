@@ -1,1 +1,1 @@
-{"name":"visor-3d","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"vite --host 0.0.0.0","build":"vite build"},"dependencies":{"lucide":"0.468.0","markdown-it":"14.1.0","three":"0.180.0","vite":"6.1.0"}}
+{"name":"gantry","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"vite --host 0.0.0.0","build":"vite build"},"dependencies":{"lucide":"0.468.0","markdown-it":"14.1.0","three":"0.180.0","vite":"6.1.0"}}

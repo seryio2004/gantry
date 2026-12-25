@@ -140,8 +140,9 @@ http.createServer(async (req, res) => {
     if (ruta === '/api/anclajes') return await enviar(req, res, path.resolve('calculo'), 'anclajes.json', 'no-cache');
     if (ruta === '/api/caras') return json(res, 200, await sim.caras(new URL(req.url, 'http://x').searchParams.get('pieza')));
     if (ruta === '/api/validacion') return await enviar(req, res, path.resolve('calculo'), 'validacion.json', 'no-cache');
-    if (ruta === '/agentes.md') return res.writeHead(200, { 'Content-Type': 'text/markdown; charset=utf-8' }).end((await fs.promises.readFile('AGENTES.md', 'utf8')).replaceAll('{WEB}', process.env.URL_PUBLICA || ''));
-    if (ruta === '/imprimir-mejor.md') return await enviar(req, res, path.resolve('skills/imprimir-mejor'), 'SKILL.md', 'no-cache');
+    if (ruta === '/agentes.md' || ruta === '/agents.md') return res.writeHead(200, { 'Content-Type': 'text/markdown; charset=utf-8' }).end((await fs.promises.readFile('AGENTES.md', 'utf8')).replaceAll('{WEB}', process.env.URL_PUBLICA || ''));
+    if (ruta === '/gantry-print.md' || ruta === '/imprimir-mejor.md') return await enviar(req, res, path.resolve('skills/gantry-print'), 'SKILL.md', 'no-cache');
+    if (ruta === '/gantry-sketch.md') return await enviar(req, res, path.resolve('skills/gantry-sketch'), 'SKILL.md', 'no-cache');
     if (ruta === '/api/materiales') return await enviar(req, res, path.resolve('calculo'), 'materiales.json', 'no-cache');
     if (ruta === '/healthz') return res.end('ok\n');
     if (ruta === '/api/catalogo') {
@@ -165,7 +166,7 @@ http.createServer(async (req, res) => {
     res.end();
   }
 }).listen(process.env.PORT || 8080, () => {
-  console.log('Visor 3D listo');
+  console.log('Gantry listo');
   calentar().catch(console.error);
 });
 process.on('SIGTERM', () => process.exit(0));

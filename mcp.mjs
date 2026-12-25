@@ -24,56 +24,66 @@ const MATERIALES = JSON.parse(readFileSync('calculo/materiales.json', 'utf8')), 
 const CAPAS = { enum: ['z', 'y', 'x'], description: 'Eje en el que se apilan las capas al imprimir. Por defecto z: la pieza se imprime como está en el archivo.' }, REFERENCIA = 'Pieza en la que están marcadas las zonas, si no es la misma: se llevan a esta por su posición relativa.';
 const MEDIDAS = JSON.parse(readFileSync('calculo/parametros.json', 'utf8'));
 const HERRAMIENTAS = [
-  { name: 'listar_piezas', description: 'Proyectos, versiones, piezas (ruta y medidas), montajes con movimiento y ensayos preparados de la carpeta 3D. Empieza por aquí para saber qué rutas usar.', inputSchema: obj({ proyecto: { type: 'string', description: 'Filtra por carpeta o nombre de proyecto.' } }), annotations: { readOnlyHint: true } },
+  { name: 'list_parts', description: 'List projects, versions, parts (paths and dimensions), animated assemblies, and preset tests in the 3D library. Start here to discover valid paths.', inputSchema: obj({ proyecto: { type: 'string', description: 'Filter by folder or project name.' } }), annotations: { readOnlyHint: true } },
   {
-    name: 'simular_esfuerzo', description: 'Calcula por elementos finitos cuánto se deforma y qué margen tiene una pieza cualquiera. Sirve para cualquier STL u OBJ. Lo resuelve CalculiX y lo contrasta un segundo motor. Devuelve veredicto, margen de seguridad, tensión, desplazamiento, imagen y enlace. Tarda de 20 s a 2 min. Con «desplazamiento» en vez de «fuerza» responde qué fuerza hace falta para mover esa zona (pestañas, clips). Límites: lineal, pieza maciza, sin fatiga ni impacto.',
+    name: 'simulate_stress', description: 'Run FEA stress and deformation analysis on any STL or OBJ using CalculiX, cross-checked with a second solver. Returns verdict, safety factor, stress, displacement, image, and link. Takes 20 s to 2 min. Limits: linear elastic, solid part, no fatigue or impact.',
     inputSchema: obj({
-      pieza: { type: 'string', description: 'Ruta dentro de la carpeta 3D, p. ej. bassdojo-seguro-correa/v5.3/C/modelos/cuerpo.stl' },
-      fijar: { type: 'array', items: ZONA, description: 'Zonas sujetas (se suman).' },
-      cargas: { type: 'array', items: { type: 'object', properties: { zona: ZONA, fuerza: { type: 'number', description: 'Newtons (10 N ≈ 1 kg).' }, desplazamiento: { type: 'number', description: 'Milímetros, en lugar de fuerza.' }, direccion: { description: '«empujar» o «tirar» respecto a la superficie; x, -x, y, -y, z, -z; o un vector [x, y, z].' } }, required: ['zona', 'direccion'] } },
-      rotura: { type: 'boolean', description: 'Sigue tirando hasta partir la pieza: dice a qué fuerza rompe, por dónde y en qué trozos, con animación en la web. Tarda de 1 a 5 minutos.' }, material: MATERIAL, capas: CAPAS, referencia: { type: 'string', description: REFERENCIA }, propiedades: { type: 'object', description: 'Valores medidos del material, en lugar de los típicos: modulo, resistencia y entre_capas en MPa, tenacidad en N/mm.' }, precision: { enum: ['rapida', 'normal', 'fina'] }, nombre: { type: 'string', description: 'Título breve para reconocerlo en la web.' },
+      pieza: { type: 'string', description: 'Path inside the 3D library, e.g. bassdojo-seguro-correa/v5.3/C/modelos/cuerpo.stl' },
+      fijar: { type: 'array', items: ZONA, description: 'Fixed support zones (combined).' },
+      cargas: { type: 'array', items: { type: 'object', properties: { zona: ZONA, fuerza: { type: 'number', description: 'Newtons (10 N ≈ 1 kg).' }, desplazamiento: { type: 'number', description: 'Millimeters, instead of force.' }, direccion: { description: '«empujar» or «tirar» relative to surface; x, -x, y, -y, z, -z; or vector [x, y, z].' } }, required: ['zona', 'direccion'] } },
+      rotura: { type: 'boolean', description: 'Continue loading until fracture: estimates peak load, crack path, and fragments with web animation. Takes 1 to 5 min.' }, material: MATERIAL, capas: CAPAS, referencia: { type: 'string', description: REFERENCIA }, propiedades: { type: 'object', description: 'Measured material values instead of defaults: modulo, resistencia, entre_capas (MPa), tenacidad (N/mm).' }, precision: { enum: ['rapida', 'normal', 'fina'] }, nombre: { type: 'string', description: 'Short label for the web UI.' },
     }, ['pieza', 'fijar', 'cargas']),
   },
   {
-    name: 'simular_tolerancias', description: 'Mide la holgura entre las piezas de un montaje durante todo su movimiento y dice si chocan, rozan o van sobradas teniendo en cuenta el error de la impresora. Usa el montaje.json de una versión, o una lista de piezas colocadas a mano. Mide en horizontal, capa a capa.',
+    name: 'simulate_tolerances', description: 'Measure horizontal clearance between assembly parts across an entire motion cycle accounting for printer wall expansion.',
     inputSchema: obj({
-      montaje: { type: 'string', description: 'Carpeta de la versión, p. ej. bassdojo-seguro-correa/v5.3/C' }, animacion: { type: 'string', description: 'Id de la animación; por defecto, la preparada para tolerancias.' },
-      piezas: { type: 'array', description: 'En lugar de montaje: piezas quietas.', items: { type: 'object', properties: { id: { type: 'string' }, archivo: { type: 'string', description: 'Ruta dentro de la carpeta 3D.' }, posicion: { type: 'array', items: { type: 'number' } }, giro: { type: 'array', items: { type: 'number' }, description: 'Grados en X, Y, Z.' } }, required: ['id', 'archivo'] } },
-      error_impresora: { type: 'number', description: 'Milímetros que puede crecer cada pared al imprimir. Por defecto 0,1.' }, nombre: { type: 'string' },
+      montaje: { type: 'string', description: 'Version folder, e.g. bassdojo-seguro-correa/v5.3/C' }, animacion: { type: 'string', description: 'Animation id; defaults to the clearance animation.' },
+      piezas: { type: 'array', description: 'Instead of an assembly: static positioned parts.', items: { type: 'object', properties: { id: { type: 'string' }, archivo: { type: 'string', description: 'Path inside the 3D library.' }, posicion: { type: 'array', items: { type: 'number' } }, giro: { type: 'array', items: { type: 'number' }, description: 'Degrees in X, Y, Z.' } }, required: ['id', 'archivo'] } },
+      error_impresora: { type: 'number', description: 'Per-wall print expansion in mm. Default 0.1.' }, nombre: { type: 'string' },
     }),
   },
   {
-    name: 'simular_anclaje', description: 'Plantilla solo para seguros de correa; para cualquier otra pieza usa simular_esfuerzo. Prueba un seguro de correa ya montado en el botón de un bajo o guitarra, con la correa puesta y tirando. Comprueba si cabe (cuello, cabeza y hueco bajo la cabeza) y calcula cuerpo y pestillo con el tirón llegando por los cuatro lados. Es la prueba que hay que usar para el seguro BassDojo. Tarda unos 40 s.',
+    name: 'simulate_anchor', description: 'Dedicated strap-lock template (for any other part use simulate_stress). Tests fit and four-way pull load on a guitar/bass strap button.',
     inputSchema: obj({
-      montaje: { type: 'string', description: 'Carpeta de la versión, p. ej. bassdojo-seguro-correa/v5.3/C' }, boton: { enum: ['gibson', 'fender', 'grande'], description: 'Tipo de botón; por defecto fender.' }, correa: { enum: ['fina', 'cuero', 'gruesa'] },
-      situacion: { enum: ['colgado', 'salto', 'arrancar'], description: 'Colgado quieto (×1, 30°), salto o tirón tocando (×3, 45°), tirón hacia fuera (×3, 90°).' },
-      peso: { type: 'number', description: 'Kilos del instrumento; por defecto 4,5. Se supone que un solo botón lo aguanta todo.' }, factor: { type: 'number', description: 'Veces el peso, en lugar del de la situación.' }, angulo: { type: 'number', description: 'Grados entre la correa y el instrumento.' },
-      rotura: { type: 'boolean', description: 'Simula la rotura: qué pieza se parte, a cuántos kilos y por dónde. Tarda unos 2 minutos.' }, lado: { enum: ['fondo', 'abertura', 'izquierda', 'derecha'] },
-      cabeza: { type: 'number', description: 'Diámetro medido de la cabeza, mm.' }, cuello: { type: 'number', description: 'Diámetro medido del cuello, mm.' }, hueco: { type: 'number', description: 'Distancia medida de la madera a la cabeza, mm.' }, grosor: { type: 'number', description: 'Grosor de la correa, mm.' },
+      montaje: { type: 'string', description: 'Version folder, e.g. bassdojo-seguro-correa/v5.3/C' }, boton: { enum: ['gibson', 'fender', 'grande'], description: 'Button style; default fender.' }, correa: { enum: ['fina', 'cuero', 'gruesa'] },
+      situacion: { enum: ['colgado', 'salto', 'arrancar'], description: 'Hanging (×1, 30°), jump/tug (×3, 45°), pull-out (×3, 90°).' },
+      peso: { type: 'number', description: 'Instrument mass in kg; default 4.5.' }, factor: { type: 'number', description: 'Load multiplier instead of situation preset.' }, angulo: { type: 'number', description: 'Strap angle in degrees.' },
+      rotura: { type: 'boolean', description: 'Simulate fracture load and crack path (~2 min).' }, lado: { enum: ['fondo', 'abertura', 'izquierda', 'derecha'] },
+      cabeza: { type: 'number', description: 'Measured button head diameter, mm.' }, cuello: { type: 'number', description: 'Measured neck diameter, mm.' }, hueco: { type: 'number', description: 'Wood-to-head gap, mm.' }, grosor: { type: 'number', description: 'Strap thickness, mm.' },
       material: MATERIAL, precision: { enum: ['rapida', 'normal', 'fina'] }, nombre: { type: 'string' },
     }, ['montaje']),
   },
   {
-    name: 'crear_prototipo', description: 'Solo para el seguro de correa BassDojo; para otras piezas, sube tu STL con subir_pieza. Genera un seguro de correa BassDojo nuevo cambiando medidas sobre la v5.3 C, y comprueba que monta, gira y cierra. Después compáralo con comparar_prototipos. Lo que no indiques queda como en la v5.3 C.',
-    inputSchema: obj({ nombre: { type: 'string' }, medidas: obj(Object.fromEntries(MEDIDAS.map(m => [m.id, { type: 'number', minimum: m.min, maximum: m.max, description: `${m.nombre}, mm (por defecto ${m.defecto}). ${m.ayuda}` }]))) }, ['nombre', 'medidas']),
+    name: 'create_prototype', description: 'Generate a parametric BassDojo strap-lock prototype from custom dimensions and check fit/motion. For other parts use upload_part or model_part.',
+    inputSchema: obj({ nombre: { type: 'string' }, medidas: obj(Object.fromEntries(MEDIDAS.map(m => [m.id, { type: 'number', minimum: m.min, maximum: m.max, description: `${m.nombre}, mm (default ${m.defecto}). ${m.ayuda}` }]))) }, ['nombre', 'medidas']),
   },
   {
-    name: 'comparar_prototipos', description: 'Solo para seguros de correa; para otras piezas usa comparar_piezas. Banco de pruebas: tira de la correa hasta romper cada versión o prototipo de seguro en las mismas condiciones, y los ordena por los kilos que aguantan. Unos 40 s por cada uno la primera vez.',
+    name: 'compare_prototypes', description: 'Benchmark multiple strap-lock prototypes under identical pull loads. For other parts use compare_parts.',
     inputSchema: obj({
-      versiones: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 4, description: 'Carpetas, p. ej. bassdojo-seguro-correa/v5.3/C o _prototipos/<id>.' }, boton: { enum: ['gibson', 'fender', 'grande'] }, correa: { enum: ['fina', 'cuero', 'gruesa'] }, situacion: { enum: ['colgado', 'salto', 'arrancar'], description: 'Fija golpe y ángulo: ×1 y 30°, ×3 y 45°, ×3 y 90°.' }, peso: { type: 'number', description: 'Kilos del instrumento; por defecto 4,5.' }, golpe: { type: 'number', description: 'Veces el peso, en lugar del de la situación.' }, angulo: { type: 'number', description: 'Grados entre la correa y el instrumento, de 1 a 90.' },
+      versiones: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 4, description: 'Folders, e.g. bassdojo-seguro-correa/v5.3/C or _prototipos/<id>.' }, boton: { enum: ['gibson', 'fender', 'grande'] }, correa: { enum: ['fina', 'cuero', 'gruesa'] }, situacion: { enum: ['colgado', 'salto', 'arrancar'] }, peso: { type: 'number' }, golpe: { type: 'number' }, angulo: { type: 'number' },
       cabeza: { type: 'number' }, cuello: { type: 'number' }, hueco: { type: 'number' }, material: MATERIAL, precision: { enum: ['rapida', 'normal'] },
     }, ['versiones']),
   },
-  { name: 'subir_pieza', description: `Guarda un STL u OBJ para poder ensayarlo y devuelve su ruta. Para archivos de más de unos 200 KB no uses esta herramienta: súbelo desde la terminal con «curl -T archivo.stl ${WEB}/api/piezas/archivo.stl», que devuelve la misma ruta.`, inputSchema: obj({ nombre: { type: 'string', description: 'Con su extensión, p. ej. soporte.stl' }, datos: { type: 'string', description: 'Contenido en base64.' } }, ['nombre', 'datos']) },
-  { name: 'ver_caras', description: 'Caras de una pieza, de mayor a menor: un punto de cada una (para «superficie»), su área, hacia dónde mira y la caja que ocupa. Úsala antes de marcar zonas.', inputSchema: obj({ pieza: { type: 'string' } }, ['pieza']), annotations: { readOnlyHint: true } },
-  { name: 'comparar_piezas', description: 'Hace el mismo ensayo a varias piezas (versiones, prototipos o diseños alternativos) y las compara en un informe. Las zonas se marcan una vez, en la primera pieza, y se llevan a las demás por su posición relativa. Vale para cualquier pieza.', inputSchema: obj({ nombre: { type: 'string' }, piezas: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 10, description: 'Rutas. En la primera están marcadas las zonas.' }, fijar: { type: 'array', items: ZONA }, cargas: { type: 'array', items: { type: 'object' }, description: 'Igual que en simular_esfuerzo.' }, material: MATERIAL, capas: CAPAS, precision: { enum: ['rapida', 'normal', 'fina'] }, rotura: { type: 'boolean', description: 'Además de las tensiones, rompe cada pieza.' } }, ['piezas', 'fijar', 'cargas']) },
-  { name: 'ver_validacion', description: 'Qué motores calculan los ensayos y cómo salen de las pruebas contra soluciones publicadas, CalculiX y Akantu. Consúltalo si te preguntan cuánto fiarse de un resultado.', inputSchema: obj({}), annotations: { readOnlyHint: true } },
-  { name: 'crear_estudio', description: 'Lanza varios ensayos de una vez y hace un informe técnico con todos: esquema de cargas, mapas de tensión, cortes, curvas de fuerza y desplazamiento, secuencia de rotura, tablas, PDF y CSV. Es la forma recomendada de comparar materiales, fuerzas, piezas o versiones. Para cada condición conviene un caso normal y otro con rotura: true. También admite ensayos ya hechos en «simulaciones». Unos 30 s por caso de tensiones y 1-2 min por rotura.', inputSchema: obj({ nombre: { type: 'string' }, casos: { type: 'array', maxItems: 40, items: { type: 'object' }, description: 'Cada caso lleva «tipo» («esfuerzo» o «anclaje») y los mismos campos que simular_esfuerzo o simular_anclaje, más: rotura (true/false), etiqueta (nombre corto para tablas y gráficas) y propiedades, con valores medidos del material: {modulo, resistencia, entre_capas en MPa, tenacidad en N/mm}.' }, simulaciones: { type: 'array', items: { type: 'string' }, description: 'Ids de ensayos ya hechos.' } }, ['nombre']) },
-  { name: 'ver_estudio', description: 'Avance y resultados de un estudio.', inputSchema: obj({ id: { type: 'string' } }, ['id']), annotations: { readOnlyHint: true } },
-  { name: 'ejecutar_ensayo', description: 'Lanza un ensayo ya preparado en una versión (los lista listar_piezas). Es la forma de comparar versiones con las mismas condiciones.', inputSchema: obj({ version: { type: 'string', description: 'Carpeta de la versión.' }, ensayo: { type: 'string', description: 'Id del ensayo.' } }, ['version', 'ensayo']) },
-  { name: 'listar_simulaciones', description: 'Ensayos ya hechos, por la web o por agentes, del más nuevo al más antiguo.', inputSchema: obj({ filtro: { type: 'string', description: 'Texto de la ruta de la pieza o versión.' } }), annotations: { readOnlyHint: true } },
-  { name: 'ver_simulacion', description: 'Resultado completo e imagen de un ensayo.', inputSchema: obj({ id: { type: 'string' } }, ['id']), annotations: { readOnlyHint: true } },
+  { name: 'upload_part', description: `Save an STL or OBJ for simulation and return its library path. For files above ~200 KB prefer «curl -T part.stl ${WEB}/api/piezas/part.stl».`, inputSchema: obj({ nombre: { type: 'string', description: 'Filename with extension, e.g. bracket.stl' }, datos: { type: 'string', description: 'Base64 file contents.' } }, ['nombre', 'datos']) },
+  { name: 'inspect_faces', description: 'List part faces sorted by area with a surface point, normal direction, and bounding box. Call before defining load/support zones.', inputSchema: obj({ pieza: { type: 'string' } }, ['pieza']), annotations: { readOnlyHint: true } },
+  { name: 'compare_parts', description: 'Run the same FEA load case across multiple parts or revisions and generate a comparison report (zones mapped from the first part).', inputSchema: obj({ nombre: { type: 'string' }, piezas: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 10 }, fijar: { type: 'array', items: ZONA }, cargas: { type: 'array', items: { type: 'object' } }, material: MATERIAL, capas: CAPAS, precision: { enum: ['rapida', 'normal', 'fina'] }, rotura: { type: 'boolean' } }, ['piezas', 'fijar', 'cargas']) },
+  { name: 'get_validation', description: 'Return solver versions and all 45 validation benchmarks against analytical formulas, CalculiX, and Akantu.', inputSchema: obj({}), annotations: { readOnlyHint: true } },
+  { name: 'create_study', description: 'Batch multiple FEA/fracture cases into a single technical report with figures, tables, PDF, and CSV.', inputSchema: obj({ nombre: { type: 'string' }, casos: { type: 'array', maxItems: 40, items: { type: 'object' } }, simulaciones: { type: 'array', items: { type: 'string' } } }, ['nombre']) },
+  { name: 'get_study', description: 'Check status and results of a technical study.', inputSchema: obj({ id: { type: 'string' } }, ['id']), annotations: { readOnlyHint: true } },
+  { name: 'run_test', description: 'Execute a predefined test case stored in a project version (listed by list_parts).', inputSchema: obj({ version: { type: 'string' }, ensayo: { type: 'string' } }, ['version', 'ensayo']) },
+  { name: 'list_simulations', description: 'List completed and running simulations, newest first.', inputSchema: obj({ filtro: { type: 'string', description: 'Substring filter on part path or version.' } }), annotations: { readOnlyHint: true } },
+  { name: 'get_simulation', description: 'Get full result summary and rendered image of a simulation.', inputSchema: obj({ id: { type: 'string' } }, ['id']), annotations: { readOnlyHint: true } },
 ];
+
+const ALIAS = {
+  listar_piezas: 'list_parts', simular_esfuerzo: 'simulate_stress', simular_tolerancias: 'simulate_tolerances',
+  simular_anclaje: 'simulate_anchor', crear_prototipo: 'create_prototype', comparar_prototipos: 'compare_prototypes',
+  subir_pieza: 'upload_part', ver_caras: 'inspect_faces', comparar_piezas: 'compare_parts',
+  ver_validacion: 'get_validation', crear_estudio: 'create_study', ver_estudio: 'get_study',
+  ejecutar_ensayo: 'run_test', listar_simulaciones: 'list_simulations', ver_simulacion: 'get_simulation',
+  modelar_pieza: 'model_part', listar_impresoras: 'list_printers', optimizar_impresion: 'optimize_print',
+  laminar: 'slice_part', probar_gcode: 'check_gcode', ver_impresion: 'get_print', listar_impresiones: 'list_prints',
+};
 
 const LADO = { fondo: 'el fondo de la U', abertura: 'la abertura', izquierda: 'la izquierda', derecha: 'la derecha' };
 const VEREDICTO = { nocabe: 'No cabe', aguanta: 'Aguanta con margen', justo: 'Va justo', falla: 'Probablemente falla', choca: 'Las piezas chocan', forzado: 'Puede rozar', presion: 'A presión', ajustado: 'Ajustado', holgado: 'Con margen' };
@@ -124,29 +134,30 @@ const solo = texto => ({ content: [{ type: 'text', text: texto }] });
 const condiciones = c => ({ tipo: 'anclaje', rampa: true, reutilizar: true, boton: c.boton || 'fender', correa: c.correa || 'cuero', situacion: 'salto', material: c.material || 'PLA', precision: c.precision || 'rapida', ...['cabeza', 'cuello', 'hueco', 'angulo'].reduce((o, k) => c[k] ? { ...o, [k]: Number(c[k]) } : o, {}) });
 
 const verEstudio = e => solo([`${e.nombre} · ${e.hechos} de ${e.total} ensayos hechos · informe: ${e.informe}`, `Ver en la web: ${WEB}/?estudio=${e.id}`, ...e.informe === 'listo' ? [`PDF: ${WEB}/api/estudios/${e.id}/informe.pdf`, `CSV: ${WEB}/api/estudios/${e.id}/resumen.csv`] : [`Aún no ha terminado: usa ver_estudio con id ${e.id}.`], ...e.ensayos.map(s => `- ${s.nombre}: ${s.estado !== 'listo' ? s.error || s.estado : s.rompe ? `rompe a ${s.rompe} N (${(s.rompe / 9.81).toFixed(1)} kg)` : `seguridad ${s.cifra}${s.limite ? `, límite ${s.limite.toFixed(0)} N` : ''}`} · id ${s.id}`)].join('\n'));
-async function usar(nombre, a = {}) {
+async function usar(nombreRaw, a = {}) {
+  const nombre = ALIAS[nombreRaw] || nombreRaw;
   if (DE_IMPRESION.some(h => h.name === nombre)) return usarImpresion(nombre, a, { WEB, ESPERA });
-  if (nombre === 'crear_estudio') { const e = await est.crear({ ...a, origen: 'agente' }); await est.esperar(e.id, ESPERA); return verEstudio(est.ver(e.id)); }
-  if (nombre === 'ver_estudio') { if (!est.ver(String(a.id))) throw new sim.Invalida('No existe ese estudio.'); await est.esperar(String(a.id), ESPERA); return verEstudio(est.ver(String(a.id))); }
-  if (nombre === 'subir_pieza') { const r = await sim.guardarPieza(a.nombre, a.datos); return solo(`Guardada en ${r.ruta}\nVer en la web: ${WEB}/?${new URLSearchParams({ pieza: r.ruta })}`); }
-  if (nombre === 'ver_caras') { const { total, caras: l } = await sim.caras(a.pieza); return solo(`${a.pieza} tiene ${total} caras${total > l.length ? `; estas son las ${l.length} mayores` : ''}, en mm:\n${l.map(c => `- punto [${c.punto}] · ${c.area} mm² · mira a ${c.mira} · de [${c.min}] a [${c.max}]`).join('\n')}`); }
-  if (nombre === 'comparar_piezas') {
+  if (nombre === 'create_study') { const e = await est.crear({ ...a, origen: 'agente' }); await est.esperar(e.id, ESPERA); return verEstudio(est.ver(e.id)); }
+  if (nombre === 'get_study') { if (!est.ver(String(a.id))) throw new sim.Invalida('No existe ese estudio.'); await est.esperar(String(a.id), ESPERA); return verEstudio(est.ver(String(a.id))); }
+  if (nombre === 'upload_part') { const r = await sim.guardarPieza(a.nombre, a.datos); return solo(`Guardada en ${r.ruta}\nVer en la web: ${WEB}/?${new URLSearchParams({ pieza: r.ruta })}`); }
+  if (nombre === 'inspect_faces') { const { total, caras: l } = await sim.caras(a.pieza); return solo(`${a.pieza} tiene ${total} caras${total > l.length ? `; estas son las ${l.length} mayores` : ''}, en mm:\n${l.map(c => `- punto [${c.punto}] · ${c.area} mm² · mira a ${c.mira} · de [${c.min}] a [${c.max}]`).join('\n')}`); }
+  if (nombre === 'compare_parts') {
     const { piezas, rotura, nombre: titulo, ...c } = a; if (!Array.isArray(piezas) || piezas.length < 2 || piezas.length > 10) throw new sim.Invalida('Indica entre dos y diez piezas.');
     const corto = f => String(f).replace(/^_piezas\//, '').replace(/\.(stl|obj)$/i, '').replace('/modelos/', ' · ');
     const e = await est.crear({ nombre: titulo || `Comparación de ${piezas.length} piezas`, origen: 'agente', casos: piezas.flatMap((f, i) => [false, ...rotura ? [true] : []].map(r => ({ ...c, tipo: 'esfuerzo', pieza: f, ...i && { referencia: piezas[0] }, etiqueta: corto(f), ...r && { rotura: true }, nombre: `${r ? 'Rotura' : 'Tensiones'} · ${corto(f)}` }))) });
     await est.esperar(e.id, ESPERA); return verEstudio(est.ver(e.id));
   }
-  if (nombre === 'ver_validacion') {
+  if (nombre === 'get_validation') {
     const v = JSON.parse(readFileSync('calculo/validacion.json', 'utf8'));
     return solo([`${v.superadas} de ${v.total} pruebas superadas el ${v.fecha}. Detalle: ${WEB}/?validacion`, 'Tensiones: CalculiX con malla de tetraedros. Rotura y contacto: motor propio, contrastado con CalculiX y Akantu.', ...v.grupos.map(g => `- ${g.nombre}: ${g.superadas} de ${g.total}, mayor diferencia ${g.peor.toFixed(1)} % (admitida ${g.tope} %). ${g.que}`)].join('\n'));
   }
-  if (nombre === 'simular_esfuerzo') return lanzar({ ...a, tipo: 'esfuerzo' });
-  if (nombre === 'simular_tolerancias') return lanzar({ ...a, tipo: 'tolerancias' });
-  if (nombre === 'crear_prototipo') {
+  if (nombre === 'simulate_stress') return lanzar({ ...a, tipo: 'esfuerzo' });
+  if (nombre === 'simulate_tolerances') return lanzar({ ...a, tipo: 'tolerancias' });
+  if (nombre === 'create_prototype') {
     const p = await proto.crear({ nombre: a.nombre, medidas: a.medidas, origen: 'agente' });
     return solo([`Creado «${p.nombre}» en ${p.carpeta}`, p.resumen, ...p.problemas.map(x => `Problema: ${x}`), `Banco: ${WEB}/?banco=${encodeURIComponent(`bassdojo-seguro-correa/v5.3/C,${p.carpeta}`)}`].join('\n'));
   }
-  if (nombre === 'comparar_prototipos') {
+  if (nombre === 'compare_prototypes') {
     const { versiones, ...c } = a; if (!Array.isArray(versiones) || !versiones.length || versiones.length > 4) throw new sim.Invalida('Indica entre una y cuatro versiones.');
     const sit = { colgado: [1, 30], salto: [3, 45], arrancar: [3, 90] }[c.situacion || 'salto']; if (!sit) throw new sim.Invalida('Situación no válida.');
     const angulo = c.angulo ?? sit[1], kg = (c.peso ?? 4.5) * (c.golpe ?? sit[0]); if (!(kg > 0)) throw new sim.Invalida('El peso y el golpe tienen que ser mayores que cero.');
@@ -156,14 +167,14 @@ async function usar(nombre, a = {}) {
     const texto = l.map((s, i) => { const r = s.resultado; return { kg: r?.limite_kg ?? -1, t: r?.casos?.length ? `- ${versiones[i]}: rompe a ${r.limite_kg} kg (${r.gramos} g); con el tirón pedido ${kg >= r.limite_kg ? 'CEDE' : `va al ${Math.round(kg / r.limite_kg * 100)} %`}. ${r.casos.map(x => `${x.lado} ${x.limite_kg} kg, ${x.debil}`).join('; ')}` : `- ${versiones[i]}: ${r?.motivo || s.error || `${s.estado}, repite la llamada en un momento`}` }; }).sort((x, y) => y.kg - x.kg).map(x => x.t);
     return solo([`Tirón pedido: ${kg.toFixed(1)} kg a ${angulo}°. Límite de cada uno en su peor postura:`, ...texto, '', `Verlo en movimiento: ${WEB}/?${new URLSearchParams({ banco: versiones.join(','), ...c })}`].join('\n'));
   }
-  if (nombre === 'simular_anclaje') return lanzar({ ...a, tipo: 'anclaje' });
-  if (nombre === 'ejecutar_ensayo') return lanzar({ version: a.version, ensayo: a.ensayo });
-  if (nombre === 'ver_simulacion') return responder(a.id);
-  if (nombre === 'listar_simulaciones') {
+  if (nombre === 'simulate_anchor') return lanzar({ ...a, tipo: 'anclaje' });
+  if (nombre === 'run_test') return lanzar({ version: a.version, ensayo: a.ensayo });
+  if (nombre === 'get_simulation') return responder(a.id);
+  if (nombre === 'list_simulations') {
     const l = sim.listar().filter(s => !a.filtro || s.objeto.includes(a.filtro)).slice(0, 60);
     return solo(l.map(s => `${s.id} · ${s.nombre} · ${s.objeto} · ${s.estado === 'listo' ? VEREDICTO[s.veredicto] : s.estado}`).join('\n') || 'No hay simulaciones.');
   }
-  if (nombre === 'listar_piezas') {
+  if (nombre === 'list_parts') {
     const l = [], q = (a.proyecto || '').toLowerCase();
     for (const p of (await catalogo(RAIZ)).proyectos) {
       if (q && !`${p.id} ${p.nombre}`.toLowerCase().includes(q)) continue;
@@ -186,7 +197,7 @@ export async function atenderMcp(res, m) {
   if (!m || Array.isArray(m) || m.jsonrpc !== '2.0') return enviar(400, { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Petición no válida' } });
   if (m.id === undefined) return enviar(202);
   const bien = result => enviar(200, { jsonrpc: '2.0', id: m.id, result });
-  if (m.method === 'initialize') return bien({ protocolVersion: ['2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params?.protocolVersion) ? m.params.protocolVersion : '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'visor-3d', version: '1.0.0' }, instructions: `Taller 3D: modelar piezas con código, ensayar su resistencia, rotura y holguras (STL u OBJ), encontrar la mejor forma de imprimirlas, laminarlas con el programa oficial y probar el G-code antes de imprimir, más la biblioteca de piezas del usuario. Para imprimir: optimizar_impresion si hay un objetivo, o laminar si ya se sabe cómo; antes lee ${WEB}/imprimir-mejor.md. Usa listar_piezas para obtener rutas, o sube un archivo con subir_pieza. Las zonas se indican mejor con «superficie» (un punto de la cara). Si un ensayo sigue en marcha, llama a ver_simulacion o ver_estudio hasta que acabe. Da siempre al usuario el enlace del resultado, con sus avisos, y di que es una estimación, no una prueba física. Guía completa: ${WEB}/agentes.md` });
+  if (m.method === 'initialize') return bien({ protocolVersion: ['2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params?.protocolVersion) ? m.params.protocolVersion : '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'gantry', version: '1.0.0' }, instructions: `Gantry local 3D workbench: model parametric parts in OpenSCAD, run FEA stress/fracture and clearance checks, optimize print orientation/settings, slice with official printer profiles, and inspect G-code layer by layer before printing. Before printing advice or slicing, read ${WEB}/gantry-print.md. When turning a photo of a hand-drawn sketch or prototype into a verified printable part, read ${WEB}/gantry-sketch.md. Use list_parts to discover library paths or upload_part to upload an STL/OBJ. Prefer surface points («superficie») for load/support zones. Poll get_simulation / get_study / get_print if a job is running. Always include the result link, warnings, and clearly state that mechanical estimates are not physical tests. Full guide: ${WEB}/agents.md` });
   if (m.method === 'ping') return bien({});
   if (m.method === 'tools/list') return bien({ tools: [...HERRAMIENTAS, ...DE_IMPRESION] });
   if (m.method === 'tools/call') {

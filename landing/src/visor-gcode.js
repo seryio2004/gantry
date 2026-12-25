@@ -1,51 +1,13 @@
 // G-code real en planta (120 capas) y gráfico de segundos por capa, que es también el mando.
-// Gris: lo ya impreso. Blanco: soportes. Naranja: la capa elegida.
-import { ajustar, es, leerGzip, letra, porFotograma } from './lienzo.js';
-
-const ARCHIVO = { sin_soportes: './datos/malo.gcode.gz', con_soportes: './datos/bueno.gcode.gz' };
-const PESO = { sin_soportes: '356 KB', con_soportes: '363 KB' };
-const VIAJE = 0;
-const SOPORTE = 7;
-
-function parsear(buf, meta) {
-  const dv = new DataView(buf);
-  const n = meta.segmentos;
-  const x0 = new Float32Array(n);
-  const y0 = new Float32Array(n);
-  const x1 = new Float32Array(n);
-  const y1 = new Float32Array(n);
-  const tipo = new Uint8Array(n);
-  for (let i = 0; i < n; i++) {
-    const o = i * 9;
-    x0[i] = dv.getUint16(o, true) / 100;
-    y0[i] = dv.getUint16(o + 2, true) / 100;
-    x1[i] = dv.getUint16(o + 4, true) / 100;
-    y1[i] = dv.getUint16(o + 6, true) / 100;
-    tipo[i] = dv.getUint8(o + 8);
-  }
-  // Última capa con soportes: por encima, los que se ven son los de abajo.
-  const ultimo = tipo.lastIndexOf(SOPORTE);
-  const capaApoyo = ultimo < 0 ? 0 : meta.fin_capa.findIndex(f => f > ultimo) + 1;
-  // Encuadre de la pieza, sin la línea de purga de la primera capa. Sale igual en los dos archivos.
-  const caja = [Infinity, Infinity, -Infinity, -Infinity];
-  for (let i = meta.fin_capa[0]; i < n; i++) {
-    if (tipo[i] === VIAJE || tipo[i] === SOPORTE) continue;
-    caja[0] = Math.min(caja[0], x0[i], x1[i]);
-    caja[1] = Math.min(caja[1], y0[i], y1[i]);
-    caja[2] = Math.max(caja[2], x0[i], x1[i]);
-    caja[3] = Math.max(caja[3], y0[i], y1[i]);
-  }
-  // Los soportes asoman unos milímetros por fuera de la pieza.
-  const caja2 = [caja[0] - 5, caja[1] - 5, caja[2] + 5, caja[3] + 5];
-  return { x0, y0, x1, y1, tipo, caja: caja2, capaApoyo };
-}
+// Pardo: lo ya impreso. Marfil: soportes. Naranja: la capa elegida.
+import { ajustar, es, letra, porFotograma, GRIS, NARANJA, PAPEL, TINTA } from './lienzo.js';
+import { ARCHIVO, PESO, SOPORTE, VIAJE, leerGcode } from './gcode-datos.js';
 
 export function crearVisorGcode(canvas, barCanvas, dossier, callbacks = {}) {
   const ctx = canvas.getContext('2d');
   const bctx = barCanvas.getContext('2d');
   const gmeta = dossier.gcode;
   const cache = {};
-  const cargando = {};
   // Lo ya impreso se acumula aquí y solo se rehace al bajar de capa o cambiar de archivo.
   const base = document.createElement('canvas');
   const cbase = base.getContext('2d');
@@ -60,16 +22,7 @@ export function crearVisorGcode(canvas, barCanvas, dossier, callbacks = {}) {
   let aislar = false;
   let arrastrando = false;
 
-  function asegurar(v) {
-    if (cache[v]) return Promise.resolve(cache[v]);
-    cargando[v] ??= leerGzip(ARCHIVO[v])
-      .then(buf => (cache[v] = parsear(buf, gmeta[v])))
-      .catch(err => {
-        cargando[v] = null;
-        throw err;
-      });
-    return cargando[v];
-  }
+  const asegurar = async v => (cache[v] ??= await leerGcode(v, gmeta[v]));
 
   async function cargar(v) {
     if (cache[v]) return;
@@ -87,7 +40,7 @@ export function crearVisorGcode(canvas, barCanvas, dossier, callbacks = {}) {
     if (!t) return;
     const { w, h, dpr } = t;
     bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    bctx.fillStyle = '#000000';
+    bctx.fillStyle = TINTA;
     bctx.fillRect(0, 0, w, h);
 
     const tiempos = gmeta[variante].tiempos_capa;
@@ -98,7 +51,7 @@ export function crearVisorGcode(canvas, barCanvas, dossier, callbacks = {}) {
     const paso = w / n;
 
     bctx.font = letra();
-    bctx.fillStyle = '#FFFFFF';
+    bctx.fillStyle = PAPEL;
     bctx.textBaseline = 'top';
     bctx.textAlign = 'left';
     bctx.fillText('segundos por capa', 0, 2);
@@ -108,13 +61,13 @@ export function crearVisorGcode(canvas, barCanvas, dossier, callbacks = {}) {
     for (let i = 0; i < n; i++) {
       const bh = Math.max(1, Math.round((tiempos[i] / max) * alto));
       const x = Math.round(i * paso);
-      bctx.fillStyle = i + 1 === capa ? '#FF4500' : '#BEBEBE';
+      bctx.fillStyle = i + 1 === capa ? NARANJA : GRIS;
       bctx.fillRect(x, arriba + alto - bh, Math.max(1, Math.round((i + 1) * paso) - x - 1), bh);
     }
 
     bctx.textBaseline = 'bottom';
     const rotulo = (c, alinear, x) => {
-      bctx.fillStyle = c === capa ? '#FF4500' : '#BEBEBE';
+      bctx.fillStyle = c === capa ? NARANJA : GRIS;
       bctx.textAlign = alinear;
       bctx.fillText(String(c), x, h);
     };
@@ -130,16 +83,18 @@ export function crearVisorGcode(canvas, barCanvas, dossier, callbacks = {}) {
     if (!t) return;
     const { w, h, dpr } = t;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#000000';
+    ctx.fillStyle = TINTA;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     const d = cache[variante];
     if (!d) return;
 
-    const { x0, y0, x1, y1, tipo, caja } = d;
+    const { x0, y0, x1, y1, tipo } = d;
+    // Los soportes asoman unos milímetros por fuera de la pieza.
+    const caja = d.caja.map((v, i) => v + (i < 2 ? -5 : 5));
     const fin = gmeta[variante].fin_capa;
-    const margen = 4;
+    const margen = 34;
     const abajo = 22;
-    const escala = Math.min((w - margen * 2) / (caja[2] - caja[0]), (h - margen - abajo) / (caja[3] - caja[1]));
+    const escala = Math.min((w - 16) / (caja[2] - caja[0]), (h - margen - abajo) / (caja[3] - caja[1]));
     const ox = (w - (caja[2] - caja[0]) * escala) / 2 - caja[0] * escala;
     const oy = margen + (h - margen - abajo + (caja[3] - caja[1]) * escala) / 2 + caja[1] * escala;
 
@@ -177,8 +132,8 @@ export function crearVisorGcode(canvas, barCanvas, dossier, callbacks = {}) {
     const grueso = Math.max(1, escala * 0.42);
     for (; baseHasta < capa - 1; baseHasta++) {
       const desde = baseHasta ? fin[baseHasta - 1] : 0;
-      if (!aislar) trazar(cbase, desde, fin[baseHasta], false, '#808080', grueso);
-      trazar(cbase, desde, fin[baseHasta], true, '#FFFFFF', Math.max(1, escala * 0.3));
+      if (!aislar) trazar(cbase, desde, fin[baseHasta], false, '#6F695E', grueso);
+      trazar(cbase, desde, fin[baseHasta], true, PAPEL, Math.max(1, escala * 0.3));
       if ((baseHasta + 1) % CADA === 0 && copias.length === (baseHasta + 1) / CADA - 1) {
         const c = document.createElement('canvas');
         c.width = base.width;
@@ -192,13 +147,13 @@ export function crearVisorGcode(canvas, barCanvas, dossier, callbacks = {}) {
     // 2. La capa elegida, más fina que el cordón real: entre pasadas se ve si debajo hay plástico, soporte o nada.
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const desde = capa > 1 ? fin[capa - 2] : 0;
-    if (!aislar) trazar(ctx, desde, fin[capa - 1], false, '#FF4500', Math.max(0.7, escala * 0.2));
-    trazar(ctx, desde, fin[capa - 1], true, '#FFFFFF', Math.max(1, escala * 0.3));
+    if (!aislar) trazar(ctx, desde, fin[capa - 1], false, NARANJA, Math.max(1, escala * 0.24));
+    trazar(ctx, desde, fin[capa - 1], true, PAPEL, Math.max(1, escala * 0.3));
 
     // 3. Escala.
     const sx = 14;
     const sy = h - 8;
-    ctx.fillStyle = '#BEBEBE';
+    ctx.fillStyle = GRIS;
     ctx.fillRect(sx, sy, 20 * escala, 1);
     ctx.fillRect(sx, sy - 4, 1, 5);
     ctx.fillRect(sx + 20 * escala, sy - 4, 1, 5);

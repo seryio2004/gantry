@@ -5,7 +5,7 @@ import { rellenar } from './scripts/plantilla.mjs';
 // Las redes sociales solo aceptan og:image con dirección completa. En GitHub Actions se sabe cuál es; en local queda relativa.
 function imagenSocial(html) {
   const [dueno, repo] = (process.env.GITHUB_REPOSITORY || '').split('/');
-  return repo ? html.replaceAll('content="./og-capa49.png"', `content="https://${dueno}.github.io/${repo}/og-capa49.png"`) : html;
+  return repo ? html.replaceAll('content="./og-gantry.png"', `content="https://${dueno}.github.io/${repo}/og-gantry.png"`) : html;
 }
 
 export default defineConfig({
