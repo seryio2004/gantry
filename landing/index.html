@@ -301,14 +301,11 @@
       <div class="columna">
         <h2>Integración</h2>
         <h3>Instalarlo</h3>
-        <p>Hace falta Docker con Compose. El <a href="https://github.com/seryio2004/gantry/blob/main/compose.yaml">compose.yaml</a> del repositorio está escrito para un servidor concreto, así que en otro equipo hay que cambiarlo antes de arrancar:</p>
-        <ol>
-          <li>Usa la carpeta <code>/srv/storage/3d</code>. Pon la tuya y crea dentro <code>_piezas</code>, <code>_impresiones</code>, <code>_simulaciones</code> y <code>_prototipos</code>: Compose no las crea.</li>
-          <li>Abre puertos en dos direcciones IP de esa red. Quítalas y deja <code>127.0.0.1:8094:8080</code>.</li>
-          <li>Cambia <code>URL_PUBLICA</code> por <code>http://127.0.0.1:8094</code>.</li>
-          <li>Reserva hasta 6 GB y 8 núcleos para el visor, y 4 GB y 4 núcleos para el laminador. Baja esos límites si tu equipo tiene menos.</li>
-        </ol>
-        <p>Después, <code>docker compose up -d --build</code>. La primera vez descarga ElegooSlicer y compila las imágenes.</p>
+        <p>Hace falta Docker con Compose. Con la configuración por defecto de <a href="https://github.com/seryio2004/gantry/blob/main/compose.yaml">compose.yaml</a> arranca en local en <code>http://127.0.0.1:8094</code> guardando los archivos en <code>./data</code>:</p>
+        <pre class="codigo"><code>git clone https://github.com/seryio2004/gantry.git
+cd gantry
+docker compose up -d --build</code></pre>
+        <p>Puedes cambiar ruta, puerto, red o límites de memoria y CPU con variables en <code>.env</code> (ver <a href="https://github.com/seryio2004/gantry/blob/main/.env.example">.env.example</a>). La primera vez descarga ElegooSlicer y compila las imágenes.</p>
         <h3>Hasta dónde llega</h3>
         <ul>
           <li>Tensión y rotura se calculan con la pieza maciza, sin fatiga, golpes ni calor.</li>

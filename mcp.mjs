@@ -89,7 +89,7 @@ const LADO = { fondo: 'el fondo de la U', abertura: 'la abertura', izquierda: 'l
 const VEREDICTO = { nocabe: 'No cabe', aguanta: 'Aguanta con margen', justo: 'Va justo', falla: 'Probablemente falla', choca: 'Las piezas chocan', forzado: 'Puede rozar', presion: 'A presión', ajustado: 'Ajustado', holgado: 'Con margen' };
 function resumen(s) {
   const l = [`${s.nombre} · ${s.objeto || 'piezas sueltas'}`, `Ver en la web: ${WEB}/?simulacion=${s.id}`, `id: ${s.id}`], r = s.resultado;
-  if (!r) return [...l, s.estado === 'error' ? `Error: ${s.error}` : `Estado: ${s.estado}. Sigue en marcha: llama otra vez a ver_simulacion con este id, que espera hasta 50 s.`].join('\n');
+  if (!r) return [...l, s.estado === 'error' ? `Error: ${s.error}` : `Estado: ${s.estado}. Sigue en marcha: llama otra vez a get_simulation con este id, que espera hasta 50 s.`].join('\n');
   l.push('', `Veredicto: ${VEREDICTO[r.veredicto]}`);
   if (r.rotura) {
     const x = r.rotura, sueltos = x.trozos.filter(t => t.suelto);
@@ -133,7 +133,7 @@ const solo = texto => ({ content: [{ type: 'text', text: texto }] });
 // Las mismas condiciones y en el mismo orden que src/banco.js, para compartir resultados.
 const condiciones = c => ({ tipo: 'anclaje', rampa: true, reutilizar: true, boton: c.boton || 'fender', correa: c.correa || 'cuero', situacion: 'salto', material: c.material || 'PLA', precision: c.precision || 'rapida', ...['cabeza', 'cuello', 'hueco', 'angulo'].reduce((o, k) => c[k] ? { ...o, [k]: Number(c[k]) } : o, {}) });
 
-const verEstudio = e => solo([`${e.nombre} · ${e.hechos} de ${e.total} ensayos hechos · informe: ${e.informe}`, `Ver en la web: ${WEB}/?estudio=${e.id}`, ...e.informe === 'listo' ? [`PDF: ${WEB}/api/estudios/${e.id}/informe.pdf`, `CSV: ${WEB}/api/estudios/${e.id}/resumen.csv`] : [`Aún no ha terminado: usa ver_estudio con id ${e.id}.`], ...e.ensayos.map(s => `- ${s.nombre}: ${s.estado !== 'listo' ? s.error || s.estado : s.rompe ? `rompe a ${s.rompe} N (${(s.rompe / 9.81).toFixed(1)} kg)` : `seguridad ${s.cifra}${s.limite ? `, límite ${s.limite.toFixed(0)} N` : ''}`} · id ${s.id}`)].join('\n'));
+const verEstudio = e => solo([`${e.nombre} · ${e.hechos} de ${e.total} ensayos hechos · informe: ${e.informe}`, `Ver en la web: ${WEB}/?estudio=${e.id}`, ...e.informe === 'listo' ? [`PDF: ${WEB}/api/estudios/${e.id}/informe.pdf`, `CSV: ${WEB}/api/estudios/${e.id}/resumen.csv`] : [`Aún no ha terminado: usa get_study con id ${e.id}.`], ...e.ensayos.map(s => `- ${s.nombre}: ${s.estado !== 'listo' ? s.error || s.estado : s.rompe ? `rompe a ${s.rompe} N (${(s.rompe / 9.81).toFixed(1)} kg)` : `seguridad ${s.cifra}${s.limite ? `, límite ${s.limite.toFixed(0)} N` : ''}`} · id ${s.id}`)].join('\n'));
 async function usar(nombreRaw, a = {}) {
   const nombre = ALIAS[nombreRaw] || nombreRaw;
   if (DE_IMPRESION.some(h => h.name === nombre)) return usarImpresion(nombre, a, { WEB, ESPERA });

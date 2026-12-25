@@ -3,7 +3,7 @@ import * as imp from './impresion.mjs';
 import { Invalida } from './simulaciones.mjs';
 
 const obj = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
-const IMPRESORA = { type: 'string', description: 'Modelo, p. ej. «Elegoo Neptune 4 Pro» (por defecto), «Bambu Lab A1», «Prusa MK4S». Hay casi 400: búscala con listar_impresoras.' };
+const IMPRESORA = { type: 'string', description: 'Printer model, e.g. «Elegoo Neptune 4 Pro» (default), «Bambu Lab A1», «Prusa MK4S». Search all 383 with list_printers.' };
 const BOQUILLA = { type: 'string', description: 'Diámetro en mm; por defecto 0.4.' };
 const ARRIBA = { enum: ['z', '-z', 'x', '-x', 'y', '-y'], description: 'Qué eje de la pieza queda hacia arriba en la cama. Por defecto z: tal como está en el archivo. Decide en qué dirección se apilan las capas, que es por donde menos aguanta.' };
 const AJUSTES = {
@@ -35,7 +35,7 @@ const POSTURA = { z: 'tal como está', '-z': 'boca abajo', x: 'con +X arriba', '
 function resumen(t, WEB) {
   const l = [`${t.nombre} · ${t.objeto}`, `Ver en la web: ${WEB}/impresion.html?id=${t.id}`, `id: ${t.id}`], r = t.resultado;
   if (t.estado === 'error') return [...l, `Error: ${t.error}`].join('\n');
-  if (!r) return [...l, `En marcha${t.paso ? `: ${t.paso.texto} (${Math.round(t.paso.hecho * 100)} %)` : ''}. Llama a ver_impresion con este id, que espera hasta 50 s.`].join('\n');
+  if (!r) return [...l, `En marcha${t.paso ? `: ${t.paso.texto} (${Math.round(t.paso.hecho * 100)} %)` : ''}. Llama a get_print con este id, que espera hasta 50 s.`].join('\n');
   const f = r.ficha, p = r.prueba; l.push('', `Prueba del G-code: ${VEREDICTO[p.veredicto]}`, `${duracion(p.segundos)} · ${es(p.gramos)} g · ${es(p.coste.toFixed(2))} € · ${p.capas} capas · boquilla ${p.boquilla_temp} °C, cama ${p.cama_temp} °C`);
   if (f) l.push(`${f.impresora}, boquilla ${f.boquilla} · ${f.filamento} · ${f.receta_nombre}: capa ${es(f.capa)}, ${f.paredes} paredes, ${es(f.relleno)} % ${f.patron}, ${f.soportes ? 'con' : 'sin'} soportes · ${POSTURA[f.arriba]}`);
   for (const x of p.problemas) l.push(`${x.nivel === 'mal' ? 'Fallo' : 'Aviso'}: ${x.texto}`);

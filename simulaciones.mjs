@@ -212,6 +212,7 @@ export async function guardarPieza(nombre, base64) {
   if (b.length < 84 || b.length > 60e6) throw new Invalida('El archivo está vacío o pasa de 60 MB.');
   const limpio = String(nombre || 'pieza').replace(/\.(stl|obj)$/i, '').normalize('NFD').replace(/[^\w-]+/g, '-').replace(/_/g, '-').slice(0, 50) || 'pieza', f = `${limpio}-${createHash('sha1').update(b).digest('hex').slice(0, 8)}.${ext}`;
   try { const t = leerMalla(b, f); if (!t?.length) throw 0; } catch { throw new Invalida('No se ha podido leer: tiene que ser un STL o un OBJ.'); }
+  await fs.mkdir(SUBIDAS, { recursive: true });
   if ((await fs.readdir(SUBIDAS)).length > 300) throw new Invalida('Hay demasiados archivos subidos.');
   await fs.writeFile(path.join(SUBIDAS, f), b); return { ruta: `_piezas/${f}` };
 }

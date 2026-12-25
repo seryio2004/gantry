@@ -1,91 +1,89 @@
 services:
-  # ElegooSlicer oficial y OpenSCAD. Sin puertos ni salida a internet: solo habla con el visor.
+  # Official ElegooSlicer and OpenSCAD. No exposed ports or internet access: internal network only.
   laminador:
     build: ./laminador
-    image: visor-3d-laminador:local
-    container_name: visor-3d-laminador
+    image: gantry-slicer:local
     init: true
     restart: unless-stopped
     networks: [taller]
     volumes:
       - type: bind
-        source: /srv/storage/3d
+        source: ${GANTRY_DATA:-./data}
         target: /modelos
         read_only: true
         bind:
-          create_host_path: false
+          create_host_path: true
       - type: bind
-        source: /srv/storage/3d/_piezas
+        source: ${GANTRY_DATA:-./data}/_piezas
         target: /piezas
         bind:
-          create_host_path: false
+          create_host_path: true
       - type: bind
-        source: /srv/storage/3d/_impresiones
+        source: ${GANTRY_DATA:-./data}/_impresiones
         target: /impresiones
         bind:
-          create_host_path: false
+          create_host_path: true
     environment:
-      TZ: Europe/Madrid
+      TZ: ${TZ:-UTC}
     tmpfs:
       - /tmp:size=2g
-    mem_limit: 4g
-    cpus: 4
+    mem_limit: ${GANTRY_SLICER_MEM:-4g}
+    cpus: ${GANTRY_SLICER_CPUS:-4}
     read_only: true
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
-  visor-3d:
+
+  gantry:
     build: .
-    image: visor-3d:local
-    container_name: visor-3d
+    image: gantry:local
     init: true
     restart: unless-stopped
     depends_on: [laminador]
     networks: [default, taller]
     ports:
-      - "192.168.1.100:8094:8080"
-      - "100.101.31.91:8094:8080"
-      - "127.0.0.1:8094:8080"
+      - "${GANTRY_HOST:-127.0.0.1}:${GANTRY_PORT:-8094}:8080"
     volumes:
       - type: bind
-        source: /srv/storage/3d
+        source: ${GANTRY_DATA:-./data}
         target: /modelos
         read_only: true
         bind:
-          create_host_path: false
+          create_host_path: true
       - type: bind
-        source: /srv/storage/3d/_simulaciones
+        source: ${GANTRY_DATA:-./data}/_simulaciones
         target: /simulaciones
         bind:
-          create_host_path: false
+          create_host_path: true
       - type: bind
-        source: /srv/storage/3d/_prototipos
+        source: ${GANTRY_DATA:-./data}/_prototipos
         target: /prototipos
         bind:
-          create_host_path: false
+          create_host_path: true
       - type: bind
-        source: /srv/storage/3d/_piezas
+        source: ${GANTRY_DATA:-./data}/_piezas
         target: /piezas
         bind:
-          create_host_path: false
+          create_host_path: true
       - type: bind
-        source: /srv/storage/3d/_impresiones
+        source: ${GANTRY_DATA:-./data}/_impresiones
         target: /impresiones
         bind:
-          create_host_path: false
+          create_host_path: true
     environment:
-      TZ: Europe/Madrid
-      URL_PUBLICA: http://192.168.1.100:8094
+      TZ: ${TZ:-UTC}
+      URL_PUBLICA: ${GANTRY_URL:-http://127.0.0.1:8094}
     tmpfs:
       - /tmp:size=768m
-    mem_limit: 6g
-    cpus: 8
+    mem_limit: ${GANTRY_MEM:-6g}
+    cpus: ${GANTRY_CPUS:-8}
     read_only: true
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
+
 networks:
   taller:
     internal: true

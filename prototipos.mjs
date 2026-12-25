@@ -18,6 +18,7 @@ export async function crear(e) {
     archivos[n] = Buffer.from(String(e[n]), 'base64');
     if (archivos[n].length < 134 || archivos[n].length > 15e6) throw new Invalida(`El STL del ${n} está vacío o pasa de 15 MB.`);
   }
+  await fs.mkdir(DIR, { recursive: true });
   if ((await fs.readdir(DIR)).length >= 200) throw new Invalida('Hay demasiados prototipos guardados. Borra alguno.');
   const id = `${nombre.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'prototipo'}-${randomBytes(2).toString('hex')}`, dir = path.join(DIR, id);
   const tarea = turno.then(async () => {

@@ -1,96 +1,126 @@
 # Gantry
 
-Taller 3D local para personas y agentes de IA: modelar en OpenSCAD, calcular tensiones y rotura con CalculiX, comparar laminados oficiales con ElegooSlicer (383 impresoras) y auditar el G-code capa a capa antes de imprimir.
+**Break your parts before you print them.**
 
-- LAN: http://192.168.1.100:8094
-- Tailscale: http://100.101.31.91:8094
+Gantry is a local-first 3D engineering workbench built for AI agents and makers. Given a part (or even a photo of a hand-drawn sketch), an agent can model it parametrically in OpenSCAD, run finite-element stress and fracture checks with CalculiX, compare slicing orientations and recipes across 383 factory printer profiles with ElegooSlicer, and audit the resulting G-code layer by layer before spending a single gram of filament.
 
-La carpeta se monta en solo lectura y se relee en cada visita: lo nuevo aparece sin reiniciar. Los nombres, estados, notas y la versión actual salen del `proyecto.json` de cada proyecto; las reglas están en `/srv/storage/3d/LEEME.md`.
+- **Interactive demo & trailer:** [gantry.continuousdisintegration.com](https://gantry.continuousdisintegration.com)
+- **Interfaces:** stateless HTTP MCP server (`/mcp`), zero-dependency CLI (`cli/gantry`), web 3D viewer, and HTTP API.
+- **Privacy & safety:** 100% local via Docker Compose. The slicing container (`laminador`) runs on an internal Docker network with no exposed ports and no internet access. Gantry never sends print jobs to a physical printer automatically.
 
-| Archivo | Qué hace |
+---
+
+## Quick Start
+
+Requires Docker with Compose. By default Gantry listens on `127.0.0.1:8094` and stores files in `./data`.
+
+```bash
+git clone https://github.com/seryio2004/gantry.git
+cd gantry
+docker compose up -d --build
+```
+
+The first build downloads ElegooSlicer and compiles the solver and web images. To customize the storage path, bind address, port, or CPU/RAM limits, copy `.env.example` to `.env` and adjust the variables.
+
+---
+
+## Connecting an AI Agent (MCP)
+
+Point your MCP-compatible client at `http://127.0.0.1:8094/mcp`:
+
+```json
+{
+  "mcpServers": {
+    "gantry": {
+      "type": "http",
+      "url": "http://127.0.0.1:8094/mcp"
+    }
+  }
+}
+```
+
+### MCP Tools (`22`)
+
+| Group | Tools |
 |---|---|
-| `server.mjs` | HTTP: catálogo, archivos y miniaturas |
-| `catalogo.mjs` | Carpetas → proyectos, versiones y piezas; medidas, tiempos y gramos |
-| `malla.mjs` | Lee STL/OBJ y dibuja las miniaturas sin GPU |
-| `simulaciones.mjs` | Cola de ensayos: lanza el motor de uno en uno y guarda cada resultado |
-| `mcp.mjs` | Las mismas herramientas para agentes, en `/mcp` |
-| `calculo/` | Motor en Python: `esfuerzo.py` (elementos finitos), `anclaje.py` (seguro montado con la correa) y `tolerancias.py` (holguras); `solido.py` es la malla común. `pruebas.py` lo compara con casos de solución exacta |
-| `src/montaje.js`, `src/taller.js` | Animaciones, elección de zonas y resultados sobre la pieza |
-| `src/biblioteca.js` | Biblioteca, búsqueda, documentos y navegación |
-| `src/main.js` | Visor y edición (viene de STL Lab) |
+| **CAD & Library** | `list_parts`, `upload_part`, `inspect_faces`, `model_part` |
+| **FEA, Fracture & Clearances** | `simulate_stress`, `simulate_tolerances`, `simulate_anchor`, `compare_parts`, `run_test`, `list_simulations`, `get_simulation` |
+| **Studies & Validation** | `create_study`, `get_study`, `get_validation` |
+| **Parametric Prototypes** | `create_prototype`, `compare_prototypes` |
+| **Slicing & G-code Audit** | `list_printers`, `optimize_print`, `slice_part`, `check_gcode`, `get_print`, `list_prints` |
 
-Enlaces directos: `/?proyecto=<carpeta>&version=<v5.3/C>`, `/?pieza=<ruta dentro de 3d>`, `/?montaje=<versión>&anim=<id>` y `/?simulacion=<id>`.
+Backward-compatible aliases for earlier Spanish tool names remain active in `mcp.mjs`.
 
-## Ensayos
+### Agent Skills
 
-Los resultados se guardan en `/srv/storage/3d/_simulaciones/<id>/`. Es lo único que el servicio puede escribir.
+Gantry ships two agent skills (under `skills/` and `.claude/skills/`, also served directly over HTTP):
 
-- **Agentes:** guía en `AGENTES.md` (servida en `/agents.md` y `/agentes.md`). Servidor MCP `gantry` en `/mcp` (22 herramientas en inglés con alias de compatibilidad), CLI `cli/gantry` y API HTTP. En local, `127.0.0.1:8094`.
-- **Plantilla: seguro montado en el bajo (`anclaje`).** Lo único que no es genérico, junto con el banco y los prototipos. `calculo/anclaje.py`. Botón rígido con contacto real, correa que dobla en el borde del seguro y tirón por los cuatro lados. Las medidas de botones y correas están en `calculo/anclajes.json`, con lo que es dato y lo que es estimación.
-- **Banco de pruebas:** `/?banco=<carpetas separadas por comas>`. Sube la fuerza hasta el límite de cada seguro (`rampa: true`) y lo guarda en `rampa.bin` para recorrerlo sin recalcular. `src/banco.js`.
-- **Prototipos:** `calculo/generador.py` crea la pieza a partir de `calculo/parametros.json`; `prototipo.py` también admite STL propios. Viven en `/srv/storage/3d/_prototipos/`. Con las medidas de serie da la v5.3 C.
-- **Rotura (`rotura: true`):** `calculo/rotura.py`, campo de fase con criterio de resistencia (Miehe, Schänzel y Ulmer, 2015) y adhesión entre capas aparte (idea de Lampron et al., 2023, con PLA impreso). La tenacidad está calibrada con la placa con grieta de borde. Contrastado con Akantu 5 (EPFL, LGPL) en una placa con muesca y agujero: mismo recorrido y 217 frente a 241 N/mm. Vale para `esfuerzo` y `anclaje`. Límites: rotura en seco, pieza maciza, sin impacto ni fatiga; con paredes de menos de dos elementos solo orienta.
-- **Piezas propias:** se suben a `/srv/storage/3d/_piezas/` al calcularlas.
-- **API:** `POST /api/simulaciones?esperar=1` con `{"version": "bassdojo-seguro-correa/v5.3/C", "ensayo": "tiron-abertura"}` lanza uno preparado. `GET /api/simulaciones/<id>` da el resultado e `/imagen.png` su imagen.
-- **Comprobación rápida:** `docker exec visor-3d /opt/calculo/bin/python calculo/pruebas.py`
+- **`gantry-print`** (`skills/gantry-print/SKILL.md` · `/gantry-print.md`): print orientation, walls vs. infill trade-offs, G-code failure recovery, and physical defect troubleshooting.
+- **`gantry-sketch`** (`skills/gantry-sketch/SKILL.md` · `/gantry-sketch.md`): end-to-end workflow to turn a **photo of a hand-drawn sketch or prototype drawing** into a parametric OpenSCAD model, visually verify it against the sketch, run FEA stress/tolerance checks, optimize print settings, and audit the G-code before printing.
 
-Qué no tiene en cuenta: relleno parcial, golpes, fatiga, calor ni contacto entre piezas al cargarlas (salvo en el seguro de correa). La tensión descarta el pico pegado a las zonas sujetas. Las holguras se miden en horizontal.
+Full agent instructions are served at `/agents.md` (`AGENTES.md`).
 
-    docker compose up -d --build
+---
 
-## Estudios e informes
+## CLI Usage
 
-- Un **estudio** (`estudios.mjs`) agrupa varios ensayos lanzados juntos. Al terminar el último, `calculo/informe.py` genera `cuerpo.html`, `informe.pdf`, `resumen.csv`, `curvas.csv` y `fig/` en `_simulaciones/estudios/<id>/`.
-- Las figuras están en `calculo/figuras.py`: PyVista/VTK sin pantalla para las piezas y matplotlib para ejes, cotas y curvas. El PDF sale con WeasyPrint del mismo HTML.
-- Los ensayos guardan `*.npz` con la superficie y la malla interior. Los anteriores a los informes no lo tienen: al pedir su informe se recalculan en su sitio.
-- `propiedades` en una petición sustituye valores de `materiales.json` por otros medidos (`modulo`, `resistencia`, `entre_capas`, `tenacidad`).
-- La seguridad de un ensayo de tensiones incluye la presión media en las zonas sujeta y cargada (`seguridad_apoyo`): sin eso, una sujeción muy pequeña parecía aguantar mucho más de lo real.
-- Web: `?ensayos` (lista) y `?estudio=<id>`. API: `/api/estudios`. MCP: `crear_estudio` y `ver_estudio`.
+`cli/gantry` is a standalone Python 3 script with zero external dependencies (set `GANTRY_URL` if running on another host/port):
 
-## Visor (diciembre de 2026)
+```bash
+./cli/gantry tool
+./cli/gantry tool list_printers '{"buscar":"neptune 4"}'
+./cli/gantry faces bracket.stl
+./cli/gantry test bracket.stl --fijar 0,12,40 --carga 75,12,80 --fuerza 147 --hacia -z --material PLA
+./cli/gantry slice bracket.stl --receta fuerte --arriba y
+./cli/gantry optimize bracket.stl --objetivo resistencia
+./cli/gantry model bracket.scad nervio=8
+./cli/gantry validation
+```
 
-- `src/camara.js`: cámara sin topes y cubo de orientación. `src/vista.js`: sólido, aristas, rayos X, malla, corte y ocultar el entorno; actúa sobre lo marcado con `userData.pieza` y `userData.entorno`.
-- `src/caras.js` y `superficie()` de `calculo/esfuerzo.py` reconocen las caras con el mismo criterio. Si cambia uno, hay que cambiar el otro.
-- Las pestañas del panel se definen en `TAREAS` (`src/main.js`); cada bloque de `index.html` dice dónde sale con `data-en="panel:pestaña"`.
-- Zona nueva para los ensayos: `{"superficie": {"punto": [x, y, z]}}`, la cara entera que contiene ese punto.
+Local STL/OBJ paths passed to `cli/gantry` are uploaded automatically.
 
-## Motores y validación
+---
 
-| Cálculo | Motor | Archivo |
+## Solvers & Validation (`45 / 45`)
+
+| Analysis | Engine | Files |
 |---|---|---|
-| Tensiones | CalculiX 2.20 con tetraedros cuadráticos (malla de fTetWild) | `calculo/tetra.py`, `calculo/ccx.py` |
-| Contraste de cada ensayo | Motor propio con cubos; avisa si no coinciden | `calculo/solido.py` |
-| Rotura y contacto | Motor propio | `calculo/rotura.py`, `calculo/anclaje.py` |
+| Elastic stress & deflection | **CalculiX 2.20** with quadratic tetrahedra (**fTetWild**) | `calculo/tetra.py`, `calculo/ccx.py` |
+| Cross-check solver | Custom voxel FEA solver (flags discrepancies automatically) | `calculo/solido.py` |
+| Fracture & contact | Custom phase-field damage solver (Miehe et al. 2015 + interlayer adhesion) | `calculo/rotura.py`, `calculo/anclaje.py` |
+| Parametric CAD & slicing | **OpenSCAD** + **ElegooSlicer 1.5.3.5** (383 factory printer profiles) | `laminador/` |
+| Virtual G-code audit | Height-map overhang, air extrusion, bed contact, flow & thermal checker | `laminador/prueba.py` |
 
-- **Regla:** un motor propio tiene que pasar pruebas contra otros. `validacion/lanzar.sh` pasa la batería (unos 25 minutos) y escribe `calculo/validacion.json`, que se ve en `/?validacion`.
-- **Candado:** `docker compose build` falla si el motor ha cambiado sin pasar la batería o si alguna prueba no se supera (`calculo/comprobar.py`). Los límites (`TOPE` en `validacion/validar.py`) no se aflojan para que algo pase.
-- Referencias: fórmulas publicadas (Timoshenko, Saint-Venant, Peterson, Roark, Tada), CalculiX y Akantu. Las curvas de Akantu están en `validacion/akantu/`; `lanzar.sh akantu` las recalcula.
-- El motor propio no da tensiones: en esquinas vivas se queda corto. Solo se usa si CalculiX no puede con una pieza, y el resultado lo dice.
-- Las mallas se guardan en `_simulaciones/_mallas/` (como mucho 150); se pueden borrar.
+- **Build-time validation lock:** `calculo/validacion.json` stores **45 / 45** passing benchmarks against analytical solutions (Timoshenko, Saint-Venant, Peterson, Roark, Tada), CalculiX 2.20, and **Akantu 5.0.7 (EPFL)**. `Dockerfile` runs `calculo/comprobar.py` during every build and fails if the solver code changes without re-passing validation (`validacion/lanzar.sh`).
+- **Quick checks inside running containers:**
+  ```bash
+  docker compose exec gantry /opt/calculo/bin/python calculo/pruebas.py
+  docker compose exec laminador python3 prueba_casos.py
+  ```
 
-## Para cualquier pieza
+---
 
-- `materiales.json`: `capas: false` si no se imprime por capas; `fragil: false` si no tiene sentido romperlo en seco (metales).
-- `capas`: eje de apilado (`x`, `y`, `z`). `referencia`: pieza en la que se marcaron las zonas; se llevan a otra por posición relativa. Así compara «Probar lo mismo en otras piezas» y `comparar_piezas`.
+## Engineering Limits
 
-## Modelar, laminar y probar
+Gantry is built to compare designs and catch print failures early — not to certify safety-critical parts:
 
-`impresion.mjs` lleva la cola y da la cara; el trabajo lo hace `laminador/`, un contenedor aparte sin puertos ni internet, con ElegooSlicer oficial (versión y huella fijadas en su `Dockerfile`) y OpenSCAD.
+- **FEA & fracture:** assumes solid or infill-corrected geometry under static dry loads; does not model fatigue, impact, thermal creep, or general multi-body contact (except the dedicated strap-lock template).
+- **Print optimization strength:** scales solid-part safety by estimated filled fraction; not calibrated against destructive physical tests.
+- **G-code audit:** checks geometry, supports, overhangs, bed contact, volumetric flow, and temperatures; cannot detect wet filament, warping, worn nozzles, or an unlevel bed.
 
-| Archivo | Qué hace |
+---
+
+## Repository Structure
+
+| Path | Role |
 |---|---|
-| `laminador/perfiles.py` | Lee los perfiles de fábrica y resuelve su herencia |
-| `laminador/laminar.py` | Recetas, posturas y llamada al laminador |
-| `laminador/prueba.py` | Recorre el G-code: zonas en el aire, voladizos, agarre, caudal, temperaturas. `prueba_casos.py` lo comprueba con casos de respuesta conocida |
-| `laminador/modelar.py` | OpenSCAD → STL comprobado, con su `.scad` al lado en `_piezas/` |
-| `mcp-impresion.mjs` | Herramientas de agentes |
-| `impresion.html`, `src/impresion.js`, `src/gcode3d.js` | Página «Imprimir» y dibujo del G-code |
-| `skills/gantry-print/` | Skill `gantry-print` para elegir ajustes y arreglar defectos; copia en `.claude/skills/gantry-print/` y en `/gantry-print.md` |
-| `skills/gantry-sketch/` | Skill `gantry-sketch` para pasar de la foto de un dibujo/boceto al modelo OpenSCAD ensayado, laminado y auditado con todo el MCP; copia en `.claude/skills/gantry-sketch/` y en `/gantry-sketch.md` |
-
-- Los trabajos se guardan en `/srv/storage/3d/_impresiones/<id>/`.
-- **Placa:** sin `curr_bed_type`, el laminador supone una «Cool Plate» y deja la cama del PLA a 35 °C. `laminar.py` elige la placa caliente del perfil.
-- **Optimizar:** con carga ensaya cada dirección de capas con el motor de esfuerzos y multiplica la seguridad por la parte de la pieza que queda rellena. Esa corrección no está contrastada con piezas rotas.
-- **Otro laminador:** cambia `VERSION` y la huella en `laminador/Dockerfile`. OrcaSlicer usa los mismos argumentos.
-- Comprobar: `docker exec visor-3d-laminador python3 prueba_casos.py`
-- El tráiler está en `trailer/`.
+| `server.mjs` | HTTP server: web UI, REST API, thumbnails, and `/mcp` endpoint |
+| `mcp.mjs`, `mcp-impresion.mjs` | Stateless JSON-RPC MCP server (`gantry`, 22 tools) |
+| `simulaciones.mjs`, `estudios.mjs`, `impresion.mjs` | Job queues, multi-case PDF/CSV reports, and slicing coordinator |
+| `calculo/` | Python FEA, phase-field fracture, clearances, figures, and validation lock |
+| `laminador/` | Air-gapped Docker service running OpenSCAD, ElegooSlicer, and G-code audit |
+| `skills/` | `gantry-print` and `gantry-sketch` agent skills |
+| `cli/gantry` | Zero-dependency command-line client |
+| `src/`, `index.html`, `impresion.html` | Three.js 3D viewer, assembly animations, and G-code layer inspector |
+| `landing/` | Static retro-brutalist showcase deployed to `gantry.continuousdisintegration.com` |
+| `trailer/` | Reproducible 1080p60 WebGL + ElevenLabs + procedural-audio trailer pipeline |

@@ -90,11 +90,15 @@ def main():
         if not unido:
             for h in pedir('/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'})['result']['tools']: print(f"{h['name']}: {h['description']}\n")
             return
-        t, mal = herramienta(unido[0], json.loads(unido[1]) if len(unido) > 1 else {}); print(t); sys.exit(bool(mal))
+        try: args = json.loads(unido[1]) if len(unido) > 1 else {}
+        except json.JSONDecodeError as e: sys.exit(f'gantry: invalid JSON ({e.msg})')
+        t, mal = herramienta(unido[0], args); print(t); sys.exit(bool(mal))
     if orden in ('faces', 'caras'):
+        if not unido: sys.exit('gantry: pass a part path or STL/OBJ file')
         for c in pedir('/api/caras?' + urllib.parse.urlencode({'pieza': pieza(unido[0])}))['caras']: print(f"{c['punto'][0]:g},{c['punto'][1]:g},{c['punto'][2]:g}\t{c['area']:g} mm²\t{c['mira']}")
         return
     if orden in ('show', 'ver'):
+        if not unido: sys.exit('gantry: pass a simulation or study id')
         i = unido[0]
         if i.startswith('e'): esperar(f'/api/estudios/{i}', lambda e: e['informe'] in ('listo', 'error')); print(herramienta('get_study', {'id': i})[0])
         else: esperar(f'/api/simulaciones/{i}', lambda e: e['estado'] in ('listo', 'error')); print(herramienta('get_simulation', {'id': i})[0])
