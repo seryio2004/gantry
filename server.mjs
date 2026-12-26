@@ -122,9 +122,21 @@ http.createServer(async (req, res) => {
   try {
     const ruta = decodeURIComponent(req.url.split('?')[0]), trozos = ruta.split('/').slice(1);
     if (ruta === '/mcp') return req.method === 'POST' ? await atenderMcp(res, await leerJson(req, 524288)) : res.writeHead(405, { Allow: 'POST' }).end();
-    if (ruta.startsWith('/api/simulaciones') && ['GET', 'POST', 'DELETE'].includes(req.method)) return await simulaciones(req, res, trozos.slice(2), new URL(req.url, 'http://x').searchParams);
-    if (ruta.startsWith('/api/estudios') && ['GET', 'HEAD', 'POST', 'DELETE'].includes(req.method)) return await estudios(req, res, trozos.slice(2));
-    if (ruta.startsWith('/api/impresiones') && ['GET', 'HEAD', 'POST', 'DELETE'].includes(req.method)) return await impresiones(req, res, trozos.slice(2));
+    if (trozos[0] === 'api') {
+      const [, recurso, ...partes] = trozos;
+      if (partes.at(-1) === '') partes.pop();
+      if (partes.includes('')) throw noEsta();
+      // DELETE solo admite el identificador, nunca un archivo del trabajo.
+      if (req.method === 'DELETE' && partes.length !== 1) return res.writeHead(405).end();
+      if (recurso === 'simulaciones' && ['GET', 'POST', 'DELETE'].includes(req.method)) {
+        if (partes.length > 2) throw noEsta();
+        return await simulaciones(req, res, partes, new URL(req.url, 'http://x').searchParams);
+      }
+      if (['GET', 'HEAD', 'POST', 'DELETE'].includes(req.method)) {
+        if (recurso === 'estudios') return await estudios(req, res, partes);
+        if (recurso === 'impresiones') return await impresiones(req, res, partes);
+      }
+    }
     if (ruta === '/api/modelar' && req.method === 'POST') return json(res, 201, await imp.pedir('/modelar', await leerJson(req, 262144)));
     if (ruta === '/api/impresoras') return json(res, 200, await imp.pedir('/impresoras', { buscar: new URL(req.url, 'http://x').searchParams.get('buscar') || '' }));
     if (ruta === '/api/piezas' && req.method === 'POST') { const d = await leerJson(req, 82e6); return json(res, 201, await sim.guardarPieza(d.nombre, d.datos)); }
@@ -165,8 +177,8 @@ http.createServer(async (req, res) => {
     if (!res.headersSent) res.writeHead(falta ? 404 : 500);
     res.end();
   }
-}).listen(process.env.PORT || 8080, () => {
-  console.log('Gantry listo');
+}).listen(process.env.PORT || 8080, function () {
+  console.log('Gantry listo en puerto', this.address().port);
   calentar().catch(console.error);
 });
 process.on('SIGTERM', () => process.exit(0));
