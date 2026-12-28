@@ -56,7 +56,7 @@ async function trabajo(id) {
   $('trabajo').hidden = false; $('carga').textContent = 'Leyendo…'; let t;
   for (;;) {
     try { t = await pedir(`api/impresiones/${encodeURIComponent(id)}`); } catch (e) { $('carga').textContent = e.message; return; }
-    document.title = `${t.nombre} · Imprimir`; if (['listo', 'error'].includes(t.estado)) break;
+    document.title = `${t.nombre} · Imprimir · Gantry`; if (['listo', 'error'].includes(t.estado)) break;
     $('ficha').replaceChildren(h('section', {}, h('h1', {}, t.nombre), h('p', { class: 'ayuda' }, TIPO[t.tipo]))); $('carga').replaceChildren(t.paso?.texto || 'En espera…', h('span', { class: 'avance' }, h('i', { style: `width:${Math.max(4, (t.paso?.hecho || 0) * 100)}%` }))); await new Promise(r => setTimeout(r, 700));
   }
   if (t.estado === 'error') { $('carga').textContent = t.error; $('ficha').replaceChildren(h('section', {}, h('h1', {}, t.nombre), h('a', { class: 'boton ancho', href: url(t.peticion.pieza ? { pieza: t.peticion.pieza } : {}) }, 'Volver a intentarlo'))); return; }

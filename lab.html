@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gantry Lab · Ensayos MCP</title>
+<link rel="stylesheet" href="/src/style.css">
+<style>
+main{width:min(1080px,94%);margin:38px auto}
+.lab-nav{display:flex;align-items:center;gap:6px;margin-left:auto}
+.lab-nav a{padding:8px 12px;border-radius:8px;color:var(--suave);text-decoration:none;font-size:15px}
+.lab-nav a:hover{color:var(--texto);background:var(--hundido)}
+.lab-nav a[aria-current=page]{color:var(--acento);background:var(--marcado);font-weight:600}
+.lab-intro{max-width:72ch;margin-bottom:28px}
+.lab-links{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px}
+section.lab-grid{display:grid;grid-template-columns:1fr 1.4fr;gap:32px;margin:24px 0}
+h1{font-size:clamp(28px,4vw,44px);letter-spacing:-.045em}p{color:var(--suave);margin:12px 0}
+pre,textarea,select{width:100%;background:var(--papel);color:var(--texto);border:1px solid var(--borde);padding:14px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:490px}
+textarea,pre{font:14px/1.5 monospace}textarea{resize:vertical;margin:12px 0}
+section.lab-grid>*{min-width:0}input{max-width:100%}button{margin-top:8px}#result{margin:0}
+@media(max-width:750px){section.lab-grid{grid-template-columns:1fr}}
+</style></head>
+<body><header><a class="marca" href="./">Gantry</a><nav class="lab-nav"><a href="./">Biblioteca</a><a href="lab.html" aria-current="page">Lab</a><a href="./?ensayos">Ensayos</a><a href="impresion.html">Imprimir</a></nav></header>
+<main><div class="lab-intro"><h1>Gantry Lab</h1><p>Cinco ensayos para estudiar una pieza antes y después de imprimirla.</p>
+<p>Modifica los parámetros del ejemplo y ejecuta la herramienta en tu servidor MCP local. Las estimaciones dependen del material, las cargas y el modelo elegido.</p>
+<div class="lab-links"><a href="/agents.md">Guía para agentes</a><a href="/engineering.md">Métodos y límites</a></div></div>
+<section class="lab-grid"><form><label for="tool">Herramienta MCP</label><select id="tool"></select>
+<p id="hint"></p><input hidden type="file" id="photo" accept="image/png,image/jpeg" aria-label="Foto de la pieza">
+<textarea spellcheck="false" rows="16" id="payload" aria-label="Parámetros JSON"></textarea>
+<button class="boton principal">Ejecutar ensayo</button></form>
+<div><pre id="result" aria-live="polite">Aquí aparecerá el resultado.</pre></div></section></main>
+<script type="module" src="/src/lab.js"></script></body></html>

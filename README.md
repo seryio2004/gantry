@@ -90,6 +90,7 @@ The [agent guide](AGENTES.md) is served with local URLs at [`/agents.md`](http:/
 | Studies and validation | `create_study`, `get_study`, `get_validation` |
 | Strap-lock prototypes | `create_prototype`, `compare_prototypes` |
 | Slicing and G-code inspection | `list_printers`, `optimize_print`, `slice_part`, `check_gcode`, `get_print`, `list_prints` |
+| [Gantry Lab](docs/engineering.md) | `simulate_fatigue`, `simulate_dynamics`, `simulate_infill`, `optimize_geometry`, `get_geometry_search`, `measure_print` |
 
 The server also accepts earlier Spanish tool aliases. `run_test` requires a project with preset tests. `create_prototype` requires the BassDojo strap-lock template at `bassdojo-seguro-correa/v5.3/C/montaje.json` in your library. For general CAD on a fresh install, use `model_part`.
 

@@ -34,4 +34,18 @@ test('La API distingue colecciones, trabajos y archivos', { timeout: 10000 }, as
     assert.equal((await fetch(base + resource)).status, 200);
     assert.equal((await fetch(base + resource + 'Extra')).status, 404);
   }
+  const root = base.replace(/api\/$/, '');
+  const docs = await fetch(root + 'engineering.md');
+  assert.equal(docs.status, 200);
+  assert.match(await docs.text(), /Gantry Lab/);
+  const mcp = await fetch(root + 'mcp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+  });
+  assert.equal(mcp.status, 200);
+  const names = (await mcp.json()).result.tools.map(tool => tool.name);
+  for (const name of ['simulate_fatigue', 'simulate_dynamics', 'simulate_infill', 'optimize_geometry', 'get_geometry_search', 'measure_print']) {
+    assert.ok(names.includes(name), `missing MCP tool ${name}`);
+  }
 });

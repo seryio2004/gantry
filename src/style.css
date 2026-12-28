@@ -180,3 +180,16 @@ aside>.tareas{position:sticky;top:0;z-index:3;display:flex;padding:0 8px;backgro
 .grupo-h:not(:has(>button:not([hidden]):not(.solo-geometria))):has(>.solo-geometria){border:0;padding:0}body[data-mode=print] .grupo-h:has(>.solo-geometria){border:1px solid var(--borde);padding:3px}
 #varias{margin:0 0 12px}
 .grupo-material+.grupo-material{margin-top:8px}.grupo-material>small{display:block;margin-bottom:4px;font-size:13px;color:var(--suave)}.motor{margin-top:10px!important}.otras-lista{max-height:220px;overflow:auto;margin:8px 0}.ancho-texto{max-width:78ch}.tabla tbody th small{display:block;font-size:13px;color:var(--suave)}.capas[hidden]{display:none}
+
+header .marca {font-weight:800; letter-spacing:-.04em}
+header .gantry-lab {color:var(--acento)}
+@media(max-width:700px){
+  header .marca {font-size:17px}
+  header .marca svg {display:none}
+  body:not(.imp) header {display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;height:auto}
+  body:not(.imp) header .buscador {order:10;min-width:100%;max-width:none}
+  body:not(.imp) header .boton {padding:0 7px;font-size:13px}
+  body:not(.imp) header .marca {margin-right:auto}
+  .imp header .imp-nav a {font-size:12px;padding:5px}
+  .imp header .imp-nav {gap:0}
+}

@@ -44,6 +44,15 @@ jobs:
           python3 -m py_compile calculo/*.py laminador/*.py
           python3 -m py_compile cli/gantry
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Engineering regression tests
+        run: |
+          node --test test/*.mjs
+          python3 -m pip install numpy pillow pybullet==3.2.7
+          python3 -m unittest test.engineering_test
+
       - name: Build web app
         run: npm run build
 

@@ -4,7 +4,7 @@ Local 3D engineering workbench: parametric CAD modeling (`OpenSCAD`), FEA stress
 
 ## Three interfaces
 
-1. **MCP** (recommended): `{WEB}/mcp`, stateless HTTP JSON-RPC (`serverInfo.name = "gantry"`, 22 tools).
+1. **MCP** (recommended): `{WEB}/mcp`, stateless HTTP JSON-RPC (`serverInfo.name = "gantry"`, 28 tools).
 2. **CLI:** `./cli/gantry --help` (auto-uploads local STL/OBJ files).
 3. **HTTP API:** see table below.
 
@@ -66,3 +66,7 @@ Elastic stresses: CalculiX 2.20 (`fTetWild` quadratic tetrahedra). Fracture & co
 | `GET /api/impresiones/<id>` | Status, results, and `/pieza.gcode` |
 | `GET /api/impresoras?buscar=` | Search 383 factory printer profiles |
 | `GET /api/validacion` | 45/45 solver validation benchmarks |
+
+## Gantry Lab
+
+Open [Lab]({WEB}/lab.html) for editable MCP examples. Use `simulate_fatigue` with a completed stress ID, load ratio and matched S-N curve. Missing data means unknown life. Use `simulate_dynamics` for rigid boxes with world hinges and `simulate_infill` for a continuous cantilever strip of a sliced print. Use `optimize_geometry` with fixed load and support zones and poll `get_geometry_search`. Use `measure_print` with a calibrated image, keeping the suggested correction separate from the source part. See [methods and limits]({WEB}/engineering.md).

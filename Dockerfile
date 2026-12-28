@@ -2,7 +2,7 @@ FROM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
-COPY index.html impresion.html vite.config.js ./
+COPY index.html impresion.html lab.html vite.config.js ./
 COPY src ./src
 COPY public ./public
 RUN npm run build
@@ -12,10 +12,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 python3
 WORKDIR /app
 COPY calculo/requirements.txt ./calculo/
 RUN python3 -m venv /opt/calculo && /opt/calculo/bin/pip install --no-cache-dir -r calculo/requirements.txt
+RUN /opt/calculo/bin/pip install --no-cache-dir pybullet==3.2.7 "pillow>=10,<12"
 COPY calculo ./calculo
 RUN /opt/calculo/bin/python calculo/comprobar.py
 COPY --from=build /app/dist ./dist
 COPY skills ./skills
+COPY docs/engineering.md ./docs/engineering.md
 COPY *.mjs AGENTES.md ./
 USER node
 EXPOSE 8080

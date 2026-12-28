@@ -1,3 +1,4 @@
+import * as engineering from './engineering.mjs';
 // Servidor MCP mínimo (HTTP, sin sesión) para que los agentes usen los mismos ensayos que la web.
 import path from 'node:path';
 import { catalogo, esMalla } from './catalogo.mjs';
@@ -136,6 +137,7 @@ const condiciones = c => ({ tipo: 'anclaje', rampa: true, reutilizar: true, boto
 const verEstudio = e => solo([`${e.nombre} · ${e.hechos} de ${e.total} ensayos hechos · informe: ${e.informe}`, `Ver en la web: ${WEB}/?estudio=${e.id}`, ...e.informe === 'listo' ? [`PDF: ${WEB}/api/estudios/${e.id}/informe.pdf`, `CSV: ${WEB}/api/estudios/${e.id}/resumen.csv`] : [`Aún no ha terminado: usa get_study con id ${e.id}.`], ...e.ensayos.map(s => `- ${s.nombre}: ${s.estado !== 'listo' ? s.error || s.estado : s.rompe ? `rompe a ${s.rompe} N (${(s.rompe / 9.81).toFixed(1)} kg)` : `seguridad ${s.cifra}${s.limite ? `, límite ${s.limite.toFixed(0)} N` : ''}`} · id ${s.id}`)].join('\n'));
 async function usar(nombreRaw, a = {}) {
   const nombre = ALIAS[nombreRaw] || nombreRaw;
+  if (engineering.tools.some(h => h.name === nombre)) return engineering.run(nombre, a);
   if (DE_IMPRESION.some(h => h.name === nombre)) return usarImpresion(nombre, a, { WEB, ESPERA });
   if (nombre === 'create_study') { const e = await est.crear({ ...a, origen: 'agente' }); await est.esperar(e.id, ESPERA); return verEstudio(est.ver(e.id)); }
   if (nombre === 'get_study') { if (!est.ver(String(a.id))) throw new sim.Invalida('No existe ese estudio.'); await est.esperar(String(a.id), ESPERA); return verEstudio(est.ver(String(a.id))); }
@@ -201,9 +203,9 @@ export async function atenderMcp(res, m) {
   if (!m || Array.isArray(m) || m.jsonrpc !== '2.0') return enviar(400, { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Petición no válida' } });
   if (m.id === undefined) return enviar(202);
   const bien = result => enviar(200, { jsonrpc: '2.0', id: m.id, result });
-  if (m.method === 'initialize') return bien({ protocolVersion: ['2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params?.protocolVersion) ? m.params.protocolVersion : '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'gantry', version: '1.0.0' }, instructions: `Gantry local 3D workbench: model parametric parts in OpenSCAD, run FEA stress/fracture and clearance checks, optimize print orientation/settings, slice with official printer profiles, and inspect G-code layer by layer before printing. Before printing advice or slicing, read ${WEB}/gantry-print.md. When turning a photo of a hand-drawn sketch or prototype into a verified printable part, read ${WEB}/gantry-sketch.md. Use list_parts to discover library paths or upload_part to upload an STL/OBJ. Prefer surface points («superficie») for load/support zones. Poll get_simulation / get_study / get_print if a job is running. Always include the result link, warnings, and clearly state that mechanical estimates are not physical tests. Full guide: ${WEB}/agents.md` });
+  if (m.method === 'initialize') return bien({ protocolVersion: ['2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params?.protocolVersion) ? m.params.protocolVersion : '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'gantry', title: 'Gantry', version: '1.1.0' }, instructions: `Gantry local 3D workbench: model parametric parts in OpenSCAD, run FEA stress/fracture and clearance checks, optimize print orientation/settings, slice with official printer profiles, and inspect G-code layer by layer before printing. Use simulate_fatigue, simulate_dynamics, simulate_infill, optimize_geometry, get_geometry_search and measure_print for engineering studies. Before printing advice or slicing, read ${WEB}/gantry-print.md. When turning a photo of a hand-drawn sketch or prototype into a verified printable part, read ${WEB}/gantry-sketch.md. Use list_parts to discover library paths or upload_part to upload an STL/OBJ. Prefer surface points («superficie») for load/support zones. Poll get_simulation / get_study / get_print if a job is running. Always include the result link, warnings, and clearly state that mechanical estimates are not physical tests. Full guide: ${WEB}/agents.md` });
   if (m.method === 'ping') return bien({});
-  if (m.method === 'tools/list') return bien({ tools: [...HERRAMIENTAS, ...DE_IMPRESION] });
+  if (m.method === 'tools/list') return bien({ tools: [...HERRAMIENTAS, ...DE_IMPRESION, ...engineering.tools] });
   if (m.method === 'tools/call') {
     try { return bien(await usar(m.params?.name, m.params?.arguments)); }
     catch (e) { if (!(e instanceof sim.Invalida)) console.error(e); return bien({ content: [{ type: 'text', text: e instanceof sim.Invalida ? e.message : 'Fallo interno.' }], isError: true }); }

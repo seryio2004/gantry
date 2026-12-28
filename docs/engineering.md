@@ -1,0 +1,49 @@
+# Gantry Lab
+
+Open [the local lab](http://127.0.0.1:8094/lab.html) or call the tools with `./cli/gantry tool NAME 'JSON'`. New tools return JSON as MCP text. Units are mm, N and MPa unless specified. The examples below are engineering estimates. The existing 45 solver benchmarks do not validate the new models.
+
+## 1. Cyclic loading
+
+```json
+{"simulation_id":"<stress ID>","ratio":0,"blocks":[{"cycles":1000},{"cycles":9000,"scale":1}]}
+```
+
+`simulate_fatigue` takes the maximum equivalent stress from one proportional elastic load case. For signed load ratio R, the nominal amplitude is peak × scale × (1 − R)/2. Each block adds cycles to the previous blocks. The example requests cumulative checkpoints at 1,000 and 10,000. Repeated loading of a stationary part cannot predict hinge friction or wear.
+
+For a life estimate supply `source` and `curve` as an array of `{"cycles": N, "mpa": alternating_stress}`, increasing N and decreasing stress. Use measured data for the same R, print orientation, environment, material and stress convention. No built-in PLA fatigue curve is assumed. The tool interpolates log stress vs log life, sums cycles/life (Miner damage), flags the static limit and refuses extrapolation. Damage of one is an empirical threshold. Inspect local stress concentrations and mesh convergence.
+
+## 2. Mechanism dynamics
+
+```json
+{"seconds":1,"bodies":[{"id":"table","size":[180,90,8],"center":[0,0,-4],"mass_g":0},{"id":"arm","center":[-19,0,45],"size":[82,12,8],"mass_g":120,"pivot":[-60,0,45],"axis":[0,1,0],"brake_nm":0.001}]}
+```
+
+`simulate_dynamics` runs PyBullet at 480 Hz with gravity [0,0,-9.81] m/s². Use full box sizes, XYZ Euler angles in `degrees`, `friction` per body and optional `velocity_mm_s` for free bodies. A pivot constrains the body to a revolute joint fixed in world coordinates. Returned poses contain center XYZ followed by quaternion XYZW. Peak normal forces sum simultaneous contacts per pair. Check timestep sensitivity before using them. Approximate the mechanism with boxes and check STL fit separately with `simulate_tolerances`.
+
+## 3. Sliced beam stiffness
+
+```json
+{"print_id":"<print ID>","span_mm":[85,135],"strip_mm":[94,100],"axis":"x","bins":16,"force_n":1,"modulus_mpa":3000,"transverse_ratio":0.5}
+```
+
+`simulate_infill` reads the saved print's linear G-code with TYPE or FEATURE and HEIGHT tags. Use absolute bed coordinates. For the example, X=85 is fixed, X=135 carries a Z tip load, and Y=94…100 selects the strip. Use the actual `filament_mm` diameter (default 1.75). Select one connected cantilever. Extruded volume comes from positive E travel. The model distributes volume into longitudinal bins, weights each bead by an assumed directional modulus E × (r + (1 − r) cos⁴ θ), computes the stiffness-weighted neutral axis and integrates bending compliance. Measure r and E on coupons. Compare bin counts. A uniform, fully bonded section is assumed within each bin. Disconnected parts, shear, delamination, startup purge moves and nonstandard tags can invalidate results. The output is a stiffness estimate, not a breaking load.
+
+## 4. Parametric geometry search
+
+Model `h=6; cube([60,10,h]);` using `model_part`. Pass its path to `optimize_geometry`.
+
+```json
+{"part":"_piezas/<model>.stl","parameter":"h","values":[4,6,8],"material":"PLA","min_safety":2,"max_mm":1,"fijar":[{"cara":"izquierda"}],"cargas":[{"zona":{"cara":"derecha"},"fuerza":5,"direccion":"-z"}]}
+```
+
+Poll `get_geometry_search` with `{"id":"<search ID>"}`. One search runs at a time. The server retains the last 50 summaries in memory. Model files and FEA jobs persist. Gantry minimizes solid volume among the supplied candidates meeting both constraints with CalculiX. Keep load faces consistent, inspect warnings and check mating features. Slice the selected candidate to determine actual filament use.
+
+## 5. Printed dimension feedback
+
+`measure_print` accepts a front-facing JPEG or PNG as raw `image_base64`. Keep requests under 512 KiB. Use a known-width reference in the same plane. For example, specify `reference_mm: 20`, `target_mm: 10`, and pixel rectangles `reference_roi` and `feature_roi` in [left, top, width, height] format after EXIF orientation. Each rectangle should tightly frame one vertical strip with clear margins. Use `reference_light` or `feature_light` for bright features on a dark background.
+
+The tool returns the measured width, the target minus measured width, and sensitivity to a two-pixel error. For a direct dimension with one-to-one response, add `parameter` and `current_mm`. Only `apply: true` together with `part` asks Gantry to generate a separate corrected model. Verify the proposed value with calipers, especially for small gaps. Recheck fit and strength before printing. Source images are processed in memory.
+
+## Regression tests
+
+Run `node --test test/*.mjs` and `python -m unittest test.engineering_test` in an environment with NumPy, Pillow and PyBullet 3.2.7. The Docker image includes these dependencies.

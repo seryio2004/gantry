@@ -221,7 +221,7 @@ export function iniciarBiblioteca({ abrirPieza, toast, taller, banco, modoImpres
     if (!datosM) { toast('Ese montaje ya no está en la carpeta 3d.'); ir('./', true); return false; }
     const a = datosM.animaciones?.find(x => x.id === animId) || datosM.animaciones?.[0];
     modoImpresion(); document.body.dataset.vista = 'visor'; volverA = e ? urlVersion(e.p, e.v) : './'; abierta = '';
-    $('titulo').textContent = a?.nombre || 'Montaje'; document.title = `${$('titulo').textContent} · ${e?.v.nombre || 'Gantry'}`;
+    $('titulo').textContent = a?.nombre || 'Montaje'; document.title = `${$('titulo').textContent} · ${e?.v.nombre || ''} · Gantry`;
     $('subtitulo').textContent = e ? `${e.p.nombre} · ${e.v.nombre}` : 'Piezas colocadas a mano'; $('descargar').hidden = true;
     if (e) pintarHermanas(e.p, e.v, null, a?.id); else $('hermanas').hidden = true;
     $('viewport').classList.add('cargando');

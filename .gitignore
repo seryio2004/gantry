@@ -7,3 +7,5 @@ __pycache__
 .design
 data
 .env
+designs/
+public/gantry-update.mp4

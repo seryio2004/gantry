@@ -153,6 +153,7 @@ http.createServer(async (req, res) => {
     if (ruta === '/api/caras') return json(res, 200, await sim.caras(new URL(req.url, 'http://x').searchParams.get('pieza')));
     if (ruta === '/api/validacion') return await enviar(req, res, path.resolve('calculo'), 'validacion.json', 'no-cache');
     if (ruta === '/agentes.md' || ruta === '/agents.md') return res.writeHead(200, { 'Content-Type': 'text/markdown; charset=utf-8' }).end((await fs.promises.readFile('AGENTES.md', 'utf8')).replaceAll('{WEB}', process.env.URL_PUBLICA || ''));
+    if (ruta === '/engineering.md') return await enviar(req, res, path.resolve('docs'), 'engineering.md', 'no-cache');
     if (ruta === '/gantry-print.md' || ruta === '/imprimir-mejor.md') return await enviar(req, res, path.resolve('skills/gantry-print'), 'SKILL.md', 'no-cache');
     if (ruta === '/gantry-sketch.md') return await enviar(req, res, path.resolve('skills/gantry-sketch'), 'SKILL.md', 'no-cache');
     if (ruta === '/api/materiales') return await enviar(req, res, path.resolve('calculo'), 'materiales.json', 'no-cache');
