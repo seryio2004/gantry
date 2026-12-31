@@ -44,6 +44,37 @@ Poll `get_geometry_search` with `{"id":"<search ID>"}`. One search runs at a tim
 
 The tool returns the measured width, the target minus measured width, and sensitivity to a two-pixel error. For a direct dimension with one-to-one response, add `parameter` and `current_mm`. Only `apply: true` together with `part` asks Gantry to generate a separate corrected model. Verify the proposed value with calipers, especially for small gaps. Recheck fit and strength before printing. Source images are processed in memory.
 
+## 6. Fixed-wing flight
+
+Open [the flight page](http://127.0.0.1:8094/vuelo.html) or use `simulate_aerodynamics`, `simulate_flight` and `get_flight`. Two existing engines do the physics:
+
+- [AeroSandbox](https://github.com/peterdsharpe/AeroSandbox) 4.6.2 (MIT): AeroBuildup with NeuralFoil airfoils for the polar, stall, control effect and stability derivatives. Its vortex lattice gives a second, inviscid neutral point.
+- [JSBSim](https://github.com/JSBSim-Team/jsbsim) 1.3.3 (LGPL-2.1): six-degree-of-freedom motion at 400 Hz. Gantry writes a JSBSim aircraft from the AeroSandbox tables, with moments about the CG.
+
+Axes follow the STL: x aft, y right, z up, in mm and grams. Positive commands are nose up, nose right and roll right, whatever the hinge does.
+
+```json
+{"aircraft":{"name":"Trainer","surfaces":[
+  {"id":"wing","sections":[{"at":[180,0,60],"chord":160,"twist":2,"airfoil":"naca2412"},{"at":[190,450,76],"chord":130,"airfoil":"naca2412"}]},
+  {"id":"tail","sections":[{"at":[620,0,20],"chord":95,"airfoil":"naca0006"},{"at":[630,170,20],"chord":75,"airfoil":"naca0006"}],"control":{"axis":"pitch","hinge":0.65,"max_deg":20}},
+  {"id":"fin","symmetric":false,"sections":[{"at":[610,0,20],"chord":105,"airfoil":"naca0006"},{"at":[650,0,160],"chord":60,"airfoil":"naca0006"}],"control":{"axis":"yaw","hinge":0.6,"max_deg":25}}],
+  "bodies":[[{"at":[0,0,10],"width":50,"height":50,"shape":4},{"at":[700,0,20],"width":20,"height":26,"shape":4}]],
+  "motor":{"at":[-30,0,10],"static_thrust_n":7,"pitch_speed_m_s":24},
+  "masses":[{"name":"airframe","mass_g":405,"at":[320,0,45],"size":[700,900,60]},{"name":"motor","mass_g":75,"at":[-10,0,10]},{"name":"battery","mass_g":220,"at":[150,0,5],"size":[75,35,25]}]},
+ "seconds":25,"wind_m_s":[0,2,0],"turbulence_m_s":2,"hold":{"heading_deg":90}}
+```
+
+- **Masses** set the CG and the inertia, so include wiring, battery and servos. Give large parts a `size`.
+- **Motor** thrust is `throttle × static_thrust × (1 − V / (pitch_speed × √throttle))`. Measure the static thrust. Pitch speed is about rpm × pitch.
+- **Speed** defaults to 1.4 × stall. Tables hold at that Reynolds number. The speed sweep in the aerodynamic answer recomputes them.
+- **Commands** `[{"t":2,"pitch":0.3},{"t":3,"pitch":0}]` are fractions of `max_deg` added to trim. `servo_deg_s` limits the servo (400 by default).
+- **Hold** closes height, speed, heading or bank loops. Gains are degrees of control per degree, returned in the answer as a starting point for real firmware. Without a roll control the rudder banks the aircraft.
+- **Wind** is the air velocity towards north and east. `turbulence_m_s` is the wind at 6 m in the MIL-F-8785C model, reproducible with `seed`.
+
+The engines are independent of the 45 benchmarks. The regression tests check that a trimmed aircraft stays level, that the phugoid period in JSBSim matches the linear mode, that the glide ratio matches L/D, and that moving the CG aft of the neutral point is reported as unstable.
+
+Not modelled: propeller wash and torque, ground effect, flexing, hinge gaps, print surface roughness and unsteady stall. Below Re 100,000 stall and drag are uncertain. Treat post-stall motion as indicative. The run ends at ground contact, without landing gear.
+
 ## Regression tests
 
-Run `node --test test/*.mjs` and `python -m unittest test.engineering_test` in an environment with NumPy, Pillow and PyBullet 3.2.7. The Docker image includes these dependencies.
+Run `node --test test/*.mjs` and `python -m unittest test.engineering_test` in an environment with NumPy, SciPy, Pillow, PyBullet 3.2.7, AeroSandbox 4.6.2 and JSBSim 1.3.3. The Docker image includes these dependencies.

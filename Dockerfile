@@ -2,7 +2,7 @@ FROM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
-COPY index.html impresion.html lab.html vite.config.js ./
+COPY index.html impresion.html lab.html vuelo.html vite.config.js ./
 COPY src ./src
 COPY public ./public
 RUN npm run build
@@ -13,6 +13,7 @@ WORKDIR /app
 COPY calculo/requirements.txt ./calculo/
 RUN python3 -m venv /opt/calculo && /opt/calculo/bin/pip install --no-cache-dir -r calculo/requirements.txt
 RUN /opt/calculo/bin/pip install --no-cache-dir pybullet==3.2.7 "pillow>=10,<12"
+RUN /opt/calculo/bin/pip install --no-cache-dir aerosandbox==4.6.2 jsbsim==1.3.3
 COPY calculo ./calculo
 RUN /opt/calculo/bin/python calculo/comprobar.py
 COPY --from=build /app/dist ./dist

@@ -54,6 +54,8 @@ export function crearCamara(camera, el, { alDoble, tapado = () => 0 } = {}) {
       if (!animar) { ahora.q.copy(meta.q); ahora.c.copy(meta.c); ahora.d = meta.d; } api.update();
     },
     mirar(dir) { meta.q.copy(mirarDesde(dir)); },
+    /** Desplaza la vista con lo que sigue, sin retraso ni perder el giro. */
+    acompanar(delta) { meta.c.add(delta); ahora.c.add(delta); },
     ponerParalela(v) { const f = v ? PARALELA : FOV, k = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(f / 2)); camera.fov = f; ahora.d *= k; meta.d *= k; camera.updateProjectionMatrix(); },
     /** Hacia dónde mira, en el espacio de la escena. */
     sentido: () => V().set(0, 0, -1).applyQuaternion(ahora.q),

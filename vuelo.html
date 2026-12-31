@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><meta name="description" content="Estabilidad, polar y vuelo simulado de aviones de ala fija.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c2501f'/%3E%3Cpath d='M5 18l22-9-9 17-3-6z' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>Vuelo · Gantry</title></head>
+<body class="imp" data-vista="vuelo">
+<header><a class="marca" href="./">Gantry</a><nav class="imp-nav"><a href="./">Biblioteca</a><a href="lab.html">Lab</a><a href="vuelo.html" aria-current="page">Vuelo</a><a href="./?ensayos">Ensayos</a><a href="impresion.html">Imprimir</a></nav></header>
+<main id="lista" class="imp-lista" hidden></main>
+<main id="trabajo" class="imp-trabajo" hidden>
+  <section class="imp-lienzo" aria-label="Vuelo en 3D"><div id="gl"></div><dl class="vue-datos" id="datos" hidden></dl><p class="imp-carga" id="carga" role="status"></p>
+    <div class="imp-mandos vue-mandos" id="mandos" hidden>
+      <button class="boton principal" id="play">Volar</button>
+      <input type="range" id="avance" min="0" max="1000" value="0" step="1" aria-label="Momento del vuelo">
+      <output id="donde"></output>
+      <label class="sr-only" for="vista">Vista</label><select id="vista"><option value="seguir">Seguir al avión</option><option value="todo">Todo el recorrido</option></select>
+    </div></section>
+  <aside id="ficha" aria-label="Resultado"></aside>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/src/vuelo.js"></script></body></html>

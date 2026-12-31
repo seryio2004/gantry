@@ -89,6 +89,20 @@ else:
 JOBS['beam'] = beam
 JOBS['photo'] = feedback
 
+# Loaded on demand: the aerodynamic engine takes a while to import.
+def lazy(name):
+    def job(a):
+        if __package__:
+            from . import flight
+        else:
+            import flight
+        return getattr(flight, name)(a)
+    return job
+
+
+JOBS['aero'] = lazy('aero')
+JOBS['flight'] = lazy('flight')
+
 if __name__ == '__main__':
     try:
         print(json.dumps(JOBS[sys.argv[1]](json.load(sys.stdin)), allow_nan=False))

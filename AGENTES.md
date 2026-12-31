@@ -1,10 +1,10 @@
 # Gantry for agents
 
-Local 3D engineering workbench: parametric CAD modeling (`OpenSCAD`), FEA stress/fracture and clearance simulation (`CalculiX`), multi-recipe slicing (`ElegooSlicer`, 383 official printers), and layer-by-layer G-code verification. Runs 100% locally (`http://127.0.0.1:8094`).
+Local 3D engineering workbench: parametric CAD modeling (`OpenSCAD`), FEA stress/fracture and clearance simulation (`CalculiX`), multi-recipe slicing (`ElegooSlicer`, 383 official printers), layer-by-layer G-code verification, and fixed-wing flight simulation (`AeroSandbox` + `JSBSim`). Runs 100% locally (`http://127.0.0.1:8094`).
 
 ## Three interfaces
 
-1. **MCP** (recommended): `{WEB}/mcp`, stateless HTTP JSON-RPC (`serverInfo.name = "gantry"`, 28 tools).
+1. **MCP** (recommended): `{WEB}/mcp`, stateless HTTP JSON-RPC (`serverInfo.name = "gantry"`, 31 tools).
 2. **CLI:** `./cli/gantry --help` (auto-uploads local STL/OBJ files).
 3. **HTTP API:** see table below.
 
@@ -65,7 +65,24 @@ Elastic stresses: CalculiX 2.20 (`fTetWild` quadratic tetrahedra). Fracture & co
 | `POST /api/impresiones` | `{"tipo": "laminar" \| "optimizar" \| "probar", …}` |
 | `GET /api/impresiones/<id>` | Status, results, and `/pieza.gcode` |
 | `GET /api/impresoras?buscar=` | Search 383 factory printer profiles |
+| `POST /api/vuelos` | `{"nombre", "avion" \| "desde", "condiciones"}` → aerodynamics, plus a flight if `condiciones` is present |
+| `GET /api/vuelos/<id>` | Saved aircraft, polar, stability and full trajectory |
 | `GET /api/validacion` | 45/45 solver validation benchmarks |
+
+## Verify components and assemblies
+
+1. Find parts with `search_components`. Use `get_component` for dimensions, source, mounting holes, keepouts and fasteners such as `M3x12` or `M3-insert`. Include `use <gantry_vitamins.scad>` in OpenSCAD and apply the returned cutout and hole calls inside `difference()`.
+2. For an LCSC ID, `fetch_lcsc_component` downloads an EasyEDA OBJ into the local library. Check its measured bounds and supply measured `mass_g` per unit when missing.
+3. Run `resolve_components_assembly` with `components` such as `[{"id":"sg90","at":[40,20,0]}]` and optional `extra_masses`. Review the BOM, CG and warnings. For `simulate_aerodynamics` or `simulate_flight`, pass the same entries as `aircraft.components`. Only include other parts in `aircraft.masses`. An explicit `aircraft.motor` overrides catalog thrust.
+
+## Fly an aircraft
+
+1. Describe the aircraft in STL axes (x aft, y right, z up; mm, grams): lifting `surfaces`, `bodies`, `motor` and every mass, battery included. `GET /api/avion-ejemplo` is a complete example.
+2. `simulate_aerodynamics`: check `static_margin_percent` (5–20 is usual), stall speed, trim and warnings first. Fix an unstable aircraft before flying it.
+3. `simulate_flight` with `from: <id>`: hand launch, wind, turbulence, timed commands or the `hold` autopilot.
+4. Give the user the `web` link, state the warnings, and say that it is an estimate. Thrust and masses are inputs: ask for measured values.
+
+Full format and limits: [engineering guide]({WEB}/engineering.md).
 
 ## Gantry Lab
 

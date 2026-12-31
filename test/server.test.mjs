@@ -26,7 +26,7 @@ test('La API distingue colecciones, trabajos y archivos', { timeout: 10000 }, as
     if (match) { base = 'http://127.0.0.1:' + match[1] + '/api/'; break; }
   }
   assert.ok(base);
-  for (const [resource, prefix] of [['simulaciones', ''], ['estudios', 'e'], ['impresiones', 'p'], ['prototipos', '']]) {
+  for (const [resource, prefix] of [['simulaciones', ''], ['estudios', 'e'], ['impresiones', 'p'], ['vuelos', 'v'], ['prototipos', '']]) {
     const url = base + resource + '/' + prefix + '20261226-120000-abcd';
     assert.equal((await fetch(url + '/archivo', { method: 'DELETE' })).status, 405);
     assert.equal((await fetch(url, { method: 'DELETE' })).status, 404);
@@ -45,7 +45,7 @@ test('La API distingue colecciones, trabajos y archivos', { timeout: 10000 }, as
   });
   assert.equal(mcp.status, 200);
   const names = (await mcp.json()).result.tools.map(tool => tool.name);
-  for (const name of ['simulate_fatigue', 'simulate_dynamics', 'simulate_infill', 'optimize_geometry', 'get_geometry_search', 'measure_print']) {
+  for (const name of ['simulate_fatigue', 'simulate_dynamics', 'simulate_infill', 'optimize_geometry', 'get_geometry_search', 'measure_print', 'simulate_aerodynamics', 'simulate_flight', 'get_flight']) {
     assert.ok(names.includes(name), `missing MCP tool ${name}`);
   }
 });

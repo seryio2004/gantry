@@ -9,6 +9,8 @@ import { atenderMcp } from './mcp.mjs';
 import * as proto from './prototipos.mjs';
 import * as est from './estudios.mjs';
 import * as imp from './impresion.mjs';
+import { buscarComponentes, obtenerComponente, resolverEnsamblaje } from './componentes.mjs';
+import * as vue from './vuelos.mjs';
 
 const WEB = path.resolve('dist'), MODELOS = path.resolve(process.env.MODELOS || '/modelos');
 const TIPOS = {
@@ -90,6 +92,14 @@ async function impresiones(req, res, [id, que, ...resto]) {
   return enviar(req, res, imp.carpeta, `${id}/${que}`, 'no-cache');
 }
 
+// Vuelos: aerodinámica y simulación de seis grados de libertad.
+async function vuelos(req, res, [id, ...resto]) {
+  if (!id) return req.method === 'POST' ? json(res, 201, await vue.crear(await leerJson(req))) : json(res, 200, vue.listar());
+  if (!vue.idValido(id) || resto.length || req.method === 'POST') throw noEsta();
+  if (req.method === 'DELETE') return (await vue.borrar(id)) ? json(res, 200, { ok: true }) : json(res, 404, { error: 'No existe.' });
+  const v = await vue.ver(id); return v ? json(res, 200, v) : json(res, 404, { error: 'Ese vuelo ya no existe.' });
+}
+
 const minis = new Map();
 async function prepararMini(relativa) {
   const { archivo, info } = await localizar(MODELOS, relativa), etag = `"m1-${info.size}-${Math.trunc(info.mtimeMs)}"`, clave = archivo + etag;
@@ -116,7 +126,7 @@ async function calentar() {
   console.log(`${minis.size} miniaturas listas`);
 }
 
-await sim.iniciar(); await est.iniciar(); await imp.iniciar();
+await sim.iniciar(); await est.iniciar(); await imp.iniciar(); await vue.iniciar();
 http.createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   try {
@@ -126,6 +136,14 @@ http.createServer(async (req, res) => {
       const [, recurso, ...partes] = trozos;
       if (partes.at(-1) === '') partes.pop();
       if (partes.includes('')) throw noEsta();
+      if (recurso === 'componentes') {
+        if (partes.length > 1) throw noEsta();
+        if (req.method === 'POST' && partes[0] === 'ensamblaje') return json(res, 200, resolverEnsamblaje(await leerJson(req)));
+        if (req.method !== 'GET') return res.writeHead(405).end();
+        if (partes.length) return json(res, 200, obtenerComponente(partes[0]));
+        const q = new URL(req.url, 'http://x').searchParams;
+        return json(res, 200, buscarComponentes({ query: q.get('q') || '', category: q.get('categoria') || '' }));
+      }
       // DELETE solo admite el identificador, nunca un archivo del trabajo.
       if (req.method === 'DELETE' && partes.length !== 1) return res.writeHead(405).end();
       if (recurso === 'simulaciones' && ['GET', 'POST', 'DELETE'].includes(req.method)) {
@@ -135,6 +153,7 @@ http.createServer(async (req, res) => {
       if (['GET', 'HEAD', 'POST', 'DELETE'].includes(req.method)) {
         if (recurso === 'estudios') return await estudios(req, res, partes);
         if (recurso === 'impresiones') return await impresiones(req, res, partes);
+        if (recurso === 'vuelos') return await vuelos(req, res, partes);
       }
     }
     if (ruta === '/api/modelar' && req.method === 'POST') return json(res, 201, await imp.pedir('/modelar', await leerJson(req, 262144)));
@@ -154,6 +173,7 @@ http.createServer(async (req, res) => {
     if (ruta === '/api/validacion') return await enviar(req, res, path.resolve('calculo'), 'validacion.json', 'no-cache');
     if (ruta === '/agentes.md' || ruta === '/agents.md') return res.writeHead(200, { 'Content-Type': 'text/markdown; charset=utf-8' }).end((await fs.promises.readFile('AGENTES.md', 'utf8')).replaceAll('{WEB}', process.env.URL_PUBLICA || ''));
     if (ruta === '/engineering.md') return await enviar(req, res, path.resolve('docs'), 'engineering.md', 'no-cache');
+    if (ruta === '/api/avion-ejemplo') return await enviar(req, res, path.resolve('calculo'), 'avion-ejemplo.json', 'no-cache');
     if (ruta === '/gantry-print.md' || ruta === '/imprimir-mejor.md') return await enviar(req, res, path.resolve('skills/gantry-print'), 'SKILL.md', 'no-cache');
     if (ruta === '/gantry-sketch.md') return await enviar(req, res, path.resolve('skills/gantry-sketch'), 'SKILL.md', 'no-cache');
     if (ruta === '/api/materiales') return await enviar(req, res, path.resolve('calculo'), 'materiales.json', 'no-cache');

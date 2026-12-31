@@ -1,4 +1,6 @@
 import * as engineering from './engineering.mjs';
+import './vuelos.mjs';
+import './componentes.mjs';
 // Servidor MCP mínimo (HTTP, sin sesión) para que los agentes usen los mismos ensayos que la web.
 import path from 'node:path';
 import { catalogo, esMalla } from './catalogo.mjs';

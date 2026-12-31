@@ -2,18 +2,18 @@ import * as sim from './simulaciones.mjs';
 
 export const tools = [];
 const handlers = new Map();
-const number = { type: 'number' }, string = { type: 'string' };
-const array = items => ({ type: 'array', items });
-const object = (properties, required = Object.keys(properties)) =>
+export const number = { type: 'number' }, string = { type: 'string' };
+export const array = items => ({ type: 'array', items });
+export const object = (properties, required = Object.keys(properties)) =>
   ({ type: 'object', properties, required, additionalProperties: false });
-function register(name, description, inputSchema, handler) {
+export function register(name, description, inputSchema, handler) {
   tools.push({ name, description, inputSchema });
   handlers.set(name, handler);
 }
 export async function run(name, args) {
   return { content: [{ type: 'text', text: JSON.stringify(await handlers.get(name)(args)) }] };
 }
-function check(ok, message) {
+export function check(ok, message) {
   if (!ok) throw new sim.Invalida(message);
 }
 const positive = x => Number.isFinite(x) && x > 0;
@@ -61,9 +61,9 @@ register('simulate_fatigue', 'Cumulative fatigue from a stress simulation. Suppl
   });
 
 import { execFile } from 'node:child_process';
-const vec = { ...array(number), minItems: 3, maxItems: 3 };
+export const vec = { ...array(number), minItems: 3, maxItems: 3 };
 let queue = Promise.resolve(), queued = 0;
-function worker(name, args) {
+export function worker(name, args) {
   check(queued < 8, 'Engineering worker queue full. Retry shortly.');
   queued++;
   const run = () => new Promise((resolve, reject) => {
